@@ -129,6 +129,7 @@
                         (hasPos ? '  [' + a.longitude + ', ' + a.latitude + ']' : '  (无经纬度)'));
                 });
                 gTrackers = trackers;
+                scanAll(trackers, token);
                 return trackers;
             }).then(function (trackers) {
                 if (!trackers || !trackers.length) { return; }
@@ -198,6 +199,58 @@
             }).catch(function (e) {
                 bad('运行出错：' + (e && e.message ? e.message : e));
             });
+        }
+
+        // 逐台扫描最近 7 天，直接看出哪台设备真的动过
+        function scanAll(list, token) {
+            log('');
+            log('逐台扫描最近 7 天（每台一次请求，按顺序执行）：');
+            var i = 0;
+            var from7 = isoLocal(new Date(Date.now() - 7 * 864e5));
+            var to7 = isoLocal(new Date());
+
+            function next() {
+                if (i >= list.length) { log('   扫描结束。上面里程大于 0 的设备，才可能画出轨迹。'); return; }
+                var s = list[i++];
+                var a = s.attributes || {};
+                if (a.latitude === undefined || a.longitude === undefined) {
+                    log('   ' + s.entity_id + '：当前没有经纬度，跳过');
+                    return next();
+                }
+                var path = '/api/history/period/' + encodeURIComponent(from7) +
+                    '?end_time=' + encodeURIComponent(to7) +
+                    '&filter_entity_id=' + encodeURIComponent(s.entity_id);
+                return req(path, token).then(function (r) {
+                    if (r.status !== 200) {
+                        log('   ' + s.entity_id + '：HTTP ' + r.status);
+                        return next();
+                    }
+                    var data = JSON.parse(r.text);
+                    var rows = (data && data[0]) || [];
+                    var pts = [];
+                    var seen = {};
+                    var distinct = 0;
+                    var dist = 0;
+                    rows.forEach(function (n) {
+                        var at = n.attributes || {};
+                        if (at.latitude === undefined || at.longitude === undefined) { return; }
+                        var k = at.longitude + ',' + at.latitude;
+                        if (!seen[k]) { seen[k] = 1; distinct++; }
+                        pts.push([at.longitude, at.latitude]);
+                    });
+                    for (var j = 1; j < pts.length; j++) {
+                        dist += haversine(pts[j - 1], pts[j]);
+                    }
+                    var mark = dist > 100 ? '🚗' : '  ';
+                    log('   ' + mark + ' ' + s.entity_id + '：记录 ' + rows.length + ' 条，不同坐标点 ' +
+                        distinct + ' 个，里程约 ' + Math.round(dist) + ' 米');
+                    next();
+                }).catch(function (e) {
+                    log('   ' + s.entity_id + '：出错 ' + (e && e.message ? e.message : e));
+                    next();
+                });
+            }
+            next();
         }
 
         // 统计不同坐标点数量与总里程，用来判断“有没有真的移动”
