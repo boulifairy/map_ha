@@ -154,6 +154,10 @@ MapGaode.prototype = {
         if(null == this.map) {
             return;
         }
+        if(!coordinate || coordinate.length === 0) {
+            showAuthTip("这段时间没有带经纬度的定位记录，画不出轨迹（检查 recorder 是否保留该实体、所选时间段是否正确）。");
+            return;
+        }
 		var that = this;
         //var cCoordinate = coordinate;
 		
@@ -225,6 +229,14 @@ MapGaode.prototype = {
 			that.map.setFitView();
 			
 			that.DrawlineArr = lineArr;
+
+			// 没加载到 MassMarks 插件时不要整段崩掉，轨迹线已经画出来了，直接收尾
+			if (typeof AMap.MassMarks !== "function") {
+				console.warn("AMap.MassMarks 插件不可用，跳过轨迹点锚点绘制");
+				that.trackPlaybackMass1 = { visible: false, show: function(){}, hide: function(){} };
+				that.trackPlaybackMass2 = { visible: false, show: function(){}, hide: function(){}, setPosition: function(){}, setLabel: function(){} };
+				return;
+			}
 
 			//定义锚点样式
 			var style = [{
@@ -683,6 +695,13 @@ MapGaode.prototype = {
         
         if(null == this.trackPlaybackLayer) {
             return;
+        }
+        // 轨迹点锚点可能因为插件缺失而没创建，这里用空对象兜底，避免开关轨迹时报错中断
+        if(!this.trackPlaybackMass1) {
+            this.trackPlaybackMass1 = {visible:false, show:function(){}, hide:function(){}};
+        }
+        if(!this.trackPlaybackMass2) {
+            this.trackPlaybackMass2 = {visible:false, show:function(){}, hide:function(){}};
         }
         
         if(null == flag) {

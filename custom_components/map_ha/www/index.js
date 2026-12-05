@@ -476,6 +476,12 @@ function getLocationData(deviceId){
                 }
             });
             //map.query(arr);
+            if (arr.length === 0) {
+                showAuthTip("查到 " + datajson.length + " 条历史记录，但都不带经纬度，无法绘制轨迹。");
+            } else {
+                hideAuthTip();
+                console.info("map_ha 轨迹点：" + arr.length);
+            }
         },
         error: function(xhr) {
             authTipForStatus(xhr ? xhr.status : 0, "history/period " + deviceId);
