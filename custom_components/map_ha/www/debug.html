@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <title>地图HA集成 自检</title>
+    <style>
+        body { font: 14px/1.7 "Microsoft YaHei", "PingFang SC", sans-serif; margin: 16px; background: #fafafa; color: #222; }
+        h1 { font-size: 18px; margin: 0 0 12px; }
+        #out { white-space: pre-wrap; word-break: break-all; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 12px; min-height: 300px; }
+        .ok { color: #18794e; }
+        .bad { color: #c0392b; }
+        .warn { color: #b45309; }
+        .muted { color: #777; }
+        button { margin: 0 8px 12px 0; padding: 6px 14px; border: 1px solid #ccc; border-radius: 6px; background: #fff; cursor: pointer; }
+        input { padding: 6px 10px; border: 1px solid #ccc; border-radius: 6px; width: 280px; }
+    </style>
+</head>
+
+<body>
+    <h1>地图HA集成 自检</h1>
+    <div>
+        <button id="btnRun">重新运行</button>
+        <button id="btnCopy">复制结果</button>
+        <input id="entity" placeholder="可选：指定 device_tracker 实体，如 device_tracker.iphone">
+    </div>
+    <div id="out">运行中…</div>
+
+    <script>
+        var out = document.getElementById('out');
+        var lines = [];
+
+        function log(text, cls) {
+            lines.push(text);
+            out.innerHTML = lines.map(function (t) {
+                return t;
+            }).join('\n');
+            if (cls) { out.className = cls; }
+        }
+
+        function ok(t) { log('✅ ' + t); }
+        function bad(t) { log('❌ ' + t); }
+        function warn(t) { log('⚠️ ' + t); }
+        function info(t) { log('   ' + t); }
+
+        function getToken() {
+            var keys = ['hassTokens', 'tokens', 'authToken'];
+            for (var i = 0; i < keys.length; i++) {
+                try {
+                    var raw = localStorage.getItem(keys[i]) || sessionStorage.getItem(keys[i]);
+                    if (!raw) { continue; }
+                    var obj = JSON.parse(raw);
+                    if (obj && obj.access_token) { return { token: obj.access_token, from: 'storage:' + keys[i] }; }
+                    if (typeof obj === 'string' && obj.length > 20) { return { token: obj, from: 'storage:' + keys[i] }; }
+                } catch (e) { }
+            }
+            try {
+                if (window.parent && window.parent !== window && window.parent.hass && window.parent.hass.auth) {
+                    var data = window.parent.hass.auth.data;
+                    if (data && data.access_token) { return { token: data.access_token, from: 'parent.hass' }; }
+                }
+            } catch (e) { }
+            return null;
+        }
+
+        function isoLocal(date) {
+            function p(n) { return n < 10 ? '0' + n : '' + n; }
+            var off = -date.getTimezoneOffset();
+            var sign = off >= 0 ? '+' : '-';
+            var abs = Math.abs(off);
+            return date.getFullYear() + '-' + p(date.getMonth() + 1) + '-' + p(date.getDate()) + 'T' +
+                p(date.getHours()) + ':' + p(date.getMinutes()) + ':' + p(date.getSeconds()) +
+                sign + p(Math.floor(abs / 60)) + ':' + p(abs % 60);
+        }
+
+        function req(path, token) {
+            return fetch(location.origin + path, {
+                headers: { 'Authorization': 'Bearer ' + token }
+            }).then(function (r) {
+                return r.text().then(function (text) {
+                    return { status: r.status, text: text };
+                });
+            });
+        }
+
+        function run() {
+            lines = [];
+            out.className = '';
+            log('页面地址：' + location.href);
+            log('Origin：' + location.origin);
+            log('AMap：' + (typeof AMap));
+            log('AMap.MassMarks：' + (typeof AMap !== 'undefined' ? typeof AMap.MassMarks : 'AMap未加载'));
+            log('AMap.Polyline：' + (typeof AMap !== 'undefined' ? typeof AMap.Polyline : 'AMap未加载'));
+            log('');
+
+            var auth = getToken();
+            if (!auth) {
+                bad('拿不到 HA 令牌：localStorage / sessionStorage / 父窗口 hass 都没有。');
+                info('请确认是在已登录 HA 的同一浏览器、同一站点下打开本页。');
+                return;
+            }
+            ok('拿到令牌（来源 ' + auth.from + '，长度 ' + auth.token.length + '）');
+
+            var token = auth.token;
+            var today = new Date();
+            var start = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 0, 0, 0);
+            var end = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 0);
+
+            req('/api/config', token).then(function (r) {
+                if (r.status === 200) { ok('/api/config 200'); }
+                else { bad('/api/config ' + r.status + '：' + r.text.slice(0, 120)); }
+
+                return req('/api/states', token);
+            }).then(function (r) {
+                if (r.status !== 200) {
+                    bad('/api/states ' + r.status + '：' + r.text.slice(0, 120));
+                    return null;
+                }
+                var states = JSON.parse(r.text);
+                var trackers = states.filter(function (s) { return s.entity_id.indexOf('device_tracker.') === 0; });
+                ok('/api/states 200，共 ' + states.length + ' 个实体，其中 device_tracker ' + trackers.length + ' 个');
+                log('');
+                log('device_tracker 列表（经纬度 / 状态）：');
+                trackers.forEach(function (s) {
+                    var a = s.attributes || {};
+                    var hasPos = (a.latitude !== undefined && a.longitude !== undefined);
+                    log('   ' + (hasPos ? '📍' : '  ') + ' ' + s.entity_id + '  ' + s.state +
+                        (hasPos ? '  [' + a.longitude + ', ' + a.latitude + ']' : '  (无经纬度)'));
+                });
+                return trackers;
+            }).then(function (trackers) {
+                if (!trackers || !trackers.length) { return; }
+                var input = document.getElementById('entity').value.trim();
+                var target = input || trackers[0].entity_id;
+                log('');
+                log('用 ' + target + ' 做历史查询测试：');
+
+                var from = isoLocal(start);
+                var to = isoLocal(end);
+                var path = '/api/history/period/' + encodeURIComponent(from) +
+                    '?end_time=' + encodeURIComponent(to) +
+                    '&filter_entity_id=' + encodeURIComponent(target);
+                log('   请求：' + path);
+
+                return req(path, token).then(function (r) {
+                    if (r.status !== 200) {
+                        bad('history ' + r.status + '：' + r.text.slice(0, 300));
+                        return;
+                    }
+                    var data;
+                    try { data = JSON.parse(r.text); } catch (e) { bad('history 返回不是 JSON：' + r.text.slice(0, 200)); return; }
+                    ok('history 200，外层数组长度 ' + (data ? data.length : 'null'));
+                    if (!data || !data.length) {
+                        warn('外层为空：说明这个实体在当前时间段内没有任何状态记录（recorder 未保留 / 被 exclude / 实体无更新）。');
+                        return;
+                    }
+                    var rows = data[0] || [];
+                    ok('该实体 ' + start.toLocaleString() + ' ~ ' + end.toLocaleString() + ' 共 ' + rows.length + ' 条记录');
+                    var withPos = rows.filter(function (n) {
+                        var a = n.attributes || {};
+                        return a.latitude !== undefined && a.longitude !== undefined;
+                    });
+                    ok('其中带经纬度 ' + withPos.length + ' 条');
+                    if (withPos.length) {
+                        log('   前 3 条样本：');
+                        withPos.slice(0, 3).forEach(function (n) {
+                            log('   ' + n.last_updated + '  [' + n.attributes.longitude + ', ' + n.attributes.latitude + ']');
+                        });
+                    } else {
+                        warn('全是无坐标记录：这类实体不会产生轨迹（例如路由器追踪、状态只有 home/not_home）。');
+                    }
+                });
+            }).catch(function (e) {
+                bad('运行出错：' + (e && e.message ? e.message : e));
+            });
+        }
+
+        document.getElementById('btnRun').onclick = run;
+        document.getElementById('btnCopy').onclick = function () {
+            var text = out.innerText;
+            if (navigator.clipboard) { navigator.clipboard.writeText(text); }
+            else {
+                var ta = document.createElement('textarea');
+                ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+            }
+        };
+
+        run();
+    </script>
+</body>
+
+</html>
