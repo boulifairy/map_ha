@@ -152,6 +152,7 @@ MapGaode.prototype = {
 	
 	drawTrackPlaybackmarker: function(coordinate) {
         if(null == this.map) {
+            showAuthTip("地图实例还没创建好，无法绘制轨迹，请稍后再点一次查询。");
             return;
         }
         if(!coordinate || coordinate.length === 0) {

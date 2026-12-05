@@ -311,6 +311,7 @@ $(function() {
 	//mengqi
 	
 	$('#btnQuery').bind('click', function(){
+	  try {
 		if($("#btnQuery").linkbutton("options").text == txtTrackShow[lang]) {
 			var rows = $('#deviceListGrid').datagrid('getSelected');
 			if (rows != undefined)
@@ -329,7 +330,10 @@ $(function() {
 			trackBtnShow();
         }
 		SaveStorage();
-		
+	  } catch (e) {
+		showAuthTip("查询轨迹出错：" + (e && e.message ? e.message : e) + "（时间框取值或轨迹绘制环节，详细堆栈见控制台）");
+		console.error("map_ha 查询轨迹异常", e);
+	  }
     });
 	let isButtonEnabled = true; // 标志变量，记录按钮是否可点击
 
