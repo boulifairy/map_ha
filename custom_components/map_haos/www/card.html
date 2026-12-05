@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="cn">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>高德地图卡片</title>
+  <script src="js/jquery-1.12.4.min.js"></script>
+    <script type="text/javascript" src="easyui/jquery.easyui.min.js"></script>
+    
+    <link rel="stylesheet" type="text/css" href="easyui/themes/default/easyui.css">
+    <link rel="stylesheet" type="text/css" href="easyui/themes/icon.css">
+    
+    <script src="config.js?v=20261205></script>
+    <script src="js/utils.js?v=20261205></script>
+	<script src="js/language.js?v=20261205></script>
+    
+    <script src="js/dock.js?v=20261205></script>
+    <link rel="stylesheet" href='css/dock.css'/>
+    
+    <script src="js/map.js?v=20261205></script>
+    <link rel="stylesheet" href='css/map.css'/>
+    <script src="js/coordinateutil.js?v=20261205></script>
+	
+	<script type="text/javascript">
+		if (GaodeMapjscode!="") {
+			window._AMapSecurityConfig = {
+				securityJsCode:GaodeMapjscode,
+			}
+		}
+    </script>
+
+	<script type="text/javascript">
+        var gaodeMapAPI = "<script src='https://webapi.amap.com/maps?v=1.4.15&key=" + GaodeMapKey + "&plugin=AMap.MarkerClusterer,AMap.Scale,AMap.MapType,AMap.Driving,AMap.Walking,AMap.Riding'><\/script>";
+    //    console.info(gaodeMapAPI);
+        document.write(gaodeMapAPI);
+    </script>
+    <script src="https://webapi.amap.com/ui/1.0/main.js"></script>
+	
+    
+    <script src="js/mapgaode.js?v=20261205></script>
+    <script src="js/mapbaidu.js?v=20261205></script>
+    
+    <style type="text/css">
+        #authTip {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            left: 50%;
+            top: 8px;
+            transform: translateX(-50%);
+            max-width: 92%;
+            padding: 8px 12px;
+            border-radius: 8px;
+            background: rgba(197, 48, 48, .95);
+            color: #fff;
+            font: 12px/1.5 "PingFang SC", "Microsoft YaHei", sans-serif;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, .3);
+        }
+    </style>
+	
+</head>
+
+<body>
+    <div id="authTip"></div>
+    <script src="card.js?v=20261205></script>
+    <script type="text/javascript">
+    </script>
+
+    <div id="mapContainer" class="mapContainer">
+        <div id="deviceListWin" class="easyui-window" title="Device List" 
+            style="width:300px;height:530px;left:10px;top:10px;line-height:28px;"
+            data-options="iconCls:'icon-man',modal:false,minimizable:false,maximizable:false,closed:true">
+            <table id="deviceListGrid" class="easyui-datagrid" style="width:100%;height:70%;"
+            data-options="selectOnCheck:false,checkOnSelect:false,rownumbers:false,singleSelect:true">
+                <thead>
+                    <tr>
+                        <th data-options="field:'ck',checkbox:true,width:10"></th>
+                        <th data-options="field:'id',width:90,hidden:true">ID</th>
+                        <th data-options="field:'name',width:120">Name</th>
+                        <th data-options="field:'lon',width:30,hidden:true">lon</th>
+                        <th data-options="field:'lat',width:30,hidden:true">lat</th>
+                        <th data-options="field:'state',width:120">State</th>
+						<th data-options="field:'state_r',width:120,hidden:true">State_r</th>
+                    </tr>
+                </thead>
+            </table>
+			&nbsp;<a id="btnBackhome" href="#" class="easyui-linkbutton" data-options="iconCls:'icon-search'"></a>
+			&nbsp;<select id="cbBackhome" class="easyui-combobox" name="cbBackhome" style="width:63;" data-options="valueField:'id', textField:'text',editable:false">
+				</select>
+			<br>
+			&nbsp;<script>document.write(txtQueryTimeFrom[lang]);</script><input class="easyui-datetimebox" id="queryTimeFrom" data-options="required:true,showSeconds:false" value="" style="width:150px"><br>
+			&nbsp;<script>document.write(txtQueryTimeTo[lang]);</script><input class="easyui-datetimebox" id="queryTimeTo" data-options="required:true,showSeconds:false" value="" style="width:150px"><br>
+			
+			&nbsp;<a id="btnQuery" href="#" class="easyui-linkbutton" data-options="iconCls:'icon-search'"></a>
+			<br>
+			&nbsp;<a id="btnDrawStart" href="#" class="easyui-linkbutton"></a>
+			&nbsp;<a id="btnDrawPause" href="#" class="easyui-linkbutton"></a>
+			&nbsp;<a id="btnDrawResume" href="#" class="easyui-linkbutton"></a>
+			&nbsp;<a id="btnDrawStop" href="#" class="easyui-linkbutton"></a>
+        </div>
+    </div>
+    <div id="dock">
+        <img id="toolbar_zoomin" src="images/toolbar_zoomin_disable.png" width="18">
+        <img id="toolbar_zoomout" src="images/toolbar_zoomout_disable.png" width="18">
+    </div>
+	
+</body>
+
+</html>

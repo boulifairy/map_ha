@@ -1,0 +1,34 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "title": "Map HAOS",
+                "description": "API application: https://console.amap.com/dev/key/app",
+                "data": {
+                    "longtoken": "ha's long-term access token (required when using app or not saving password)",
+					"trackerids": "Track devices",
+                    "gaodekey": "Gaode Map Web end key (incorrect will not display return route and time)",
+                    "jscode": "Security key jscode"
+                    
+                }
+            }
+        },
+        "error": {},
+        "abort": {
+            "single_instance_allowed": "Only single configuration allowed."
+        }
+    },
+    "options": {
+        "step": {
+            "user":{
+                "data": {
+                    "longtoken": "ha's long-term access token (required when using app or not saving password)",
+					"trackerids": "Track devices (not selecting will be all devices)",
+                    "gaodekey": "Gaode Map Web end key (incorrect will not display return route and time)",
+                    "jscode": "Security key jscode"
+                },
+                "description": "In configuration, when modifying tracking devices, reload integration to take effect."
+            }
+        }
+    }
+}

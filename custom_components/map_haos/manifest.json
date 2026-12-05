@@ -1,0 +1,10 @@
+{
+    "domain": "map_haos",
+    "name": "地图HA集成",
+    "codeowners": ["@boulifairy"],
+    "config_flow": true,
+    "dependencies": ["frontend"],
+    "documentation": "https://github.com/boulifairy/map_haos",
+    "issue_tracker": "https://github.com/boulifairy/map_haos/issues",
+    "version": "2026.12.2"
+}
