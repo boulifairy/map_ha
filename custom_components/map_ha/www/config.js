@@ -11,6 +11,12 @@ function getUrlParam(name) {
 GaodeMapKey = getUrlParam('gaodekey')
 GaodeMapjscode = getUrlParam('jscode')
 
+// 独立页面（track.html / debug.html）需要自己拿到 key，这里把面板上带过来的值存一份
+try {
+    if (GaodeMapKey) { localStorage.setItem('map_ha_gaodekey', GaodeMapKey); }
+    if (GaodeMapjscode) { localStorage.setItem('map_ha_jscode', GaodeMapjscode); }
+} catch (e) { }
+
 var hasstoken = getUrlParam('hasstoken')
 LongTimeToken = hasstoken === "" ? "" : "Bearer " + hasstoken
 DeviceTrackerIDList = getUrlParam('devicetrackeridlist')

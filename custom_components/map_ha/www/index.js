@@ -337,6 +337,14 @@ $(function() {
     });
 	let isButtonEnabled = true; // 标志变量，记录按钮是否可点击
 
+	// 打开独立的历史轨迹页（不依赖 easyui / 旧绘制逻辑）
+	$('#btnOpenTrack').bind('click', function () {
+		var row = $('#deviceListGrid').datagrid('getSelected');
+		var url = 'track.html?v=' + Date.now();
+		if (row && row.id) { url += '&entity=device_tracker.' + row.id; }
+		window.open(url, '_blank');
+	});
+
     $('#btnBackhome').bind('click', function () {
         if (!isButtonEnabled) {
             return; // 如果按钮不可点击，直接返回
