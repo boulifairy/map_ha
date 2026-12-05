@@ -2,7 +2,7 @@
     "config": {
         "step": {
             "user": {
-                "title": "Map HA",
+                "title": "map_ha",
                 "description": "API application: https://console.amap.com/dev/key/app",
                 "data": {
                     "panelname": "Sidebar name (customizable, avoids clashing with the built-in map)",

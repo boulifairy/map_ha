@@ -20,7 +20,7 @@ _LOGGER = logging.getLogger(__name__)
 PANEL_URL_KEY = f"{DOMAIN}_js_url"
 
 # 侧边栏默认显示名（可在集成配置里改）
-DEFAULT_PANEL_NAME = "地图HA"
+DEFAULT_PANEL_NAME = "地图HA集成"
 
 SCHEMA_WEBSOCKET = websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
     {
