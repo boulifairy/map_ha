@@ -53,7 +53,7 @@ customElements.whenDefined('ha-panel-lovelace').then(() => {
         }
         
         return html`<iframe style="height: ${height}px;" 
-          src="/map_ha_www/card.html?hasstoken=${this.hasstoken}&v=${version}&idlist=${entity_id}&zoom=${zoom}"
+          src="/local/map_ha/card.html?hasstoken=${this.hasstoken}&v=${version}&idlist=${entity_id}&zoom=${zoom}"
           ></iframe>${stateObj ? html`<ha-attributes .hass=${this.hass} .stateObj=${stateObj}></ha-attributes>` : ''}`
       } else {
         if (!this.loading) {
