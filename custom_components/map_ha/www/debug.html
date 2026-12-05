@@ -28,6 +28,7 @@
 
     <script>
         var out = document.getElementById('out');
+        var gTrackers = [];
         var lines = [];
 
         function log(text, cls) {
@@ -127,6 +128,7 @@
                     log('   ' + (hasPos ? '📍' : '  ') + ' ' + s.entity_id + '  ' + s.state +
                         (hasPos ? '  [' + a.longitude + ', ' + a.latitude + ']' : '  (无经纬度)'));
                 });
+                gTrackers = trackers;
                 return trackers;
             }).then(function (trackers) {
                 if (!trackers || !trackers.length) { return; }
@@ -166,13 +168,70 @@
                         withPos.slice(0, 3).forEach(function (n) {
                             log('   ' + n.last_updated + '  [' + n.attributes.longitude + ', ' + n.attributes.latitude + ']');
                         });
+                        summarize(withPos, '今天');
                     } else {
                         warn('全是无坐标记录：这类实体不会产生轨迹（例如路由器追踪、状态只有 home/not_home）。');
                     }
                 });
+            }).then(function () {
+                if (!gTrackers || !gTrackers.length) { return; }
+                var input = document.getElementById('entity').value.trim();
+                var target = input || gTrackers[0].entity_id;
+                var from7 = isoLocal(new Date(Date.now() - 7 * 24 * 3600 * 1000));
+                var to7 = isoLocal(new Date());
+                var path = '/api/history/period/' + encodeURIComponent(from7) +
+                    '?end_time=' + encodeURIComponent(to7) +
+                    '&filter_entity_id=' + encodeURIComponent(target);
+                log('');
+                log('再查最近 7 天（看这个实体到底有没有移动）：');
+                return req(path, token).then(function (r) {
+                    if (r.status !== 200) { bad('history(7d) ' + r.status); return; }
+                    var data = JSON.parse(r.text);
+                    var rows = (data && data[0]) || [];
+                    var withPos = rows.filter(function (n) {
+                        var a = n.attributes || {};
+                        return a.latitude !== undefined && a.longitude !== undefined;
+                    });
+                    ok('7 天共 ' + rows.length + ' 条记录，带经纬度 ' + withPos.length + ' 条');
+                    summarize(withPos, '最近7天');
+                });
             }).catch(function (e) {
                 bad('运行出错：' + (e && e.message ? e.message : e));
             });
+        }
+
+        // 统计不同坐标点数量与总里程，用来判断“有没有真的移动”
+        function summarize(rows, label) {
+            var seen = {};
+            var distinct = 0;
+            rows.forEach(function (n) {
+                var k = n.attributes.longitude + ',' + n.attributes.latitude;
+                if (!seen[k]) { seen[k] = 1; distinct++; }
+            });
+            var dist = 0;
+            for (var i = 1; i < rows.length; i++) {
+                dist += haversine(rows[i - 1].attributes.latitude, rows[i - 1].attributes.longitude,
+                    rows[i].attributes.latitude, rows[i].attributes.longitude);
+            }
+            var moved = Math.round(dist * 1000);
+            log('   [' + label + '] 不同坐标点 ' + distinct + ' 个，轨迹总里程约 ' + moved + ' 米');
+            if (distinct <= 1) {
+                warn('只有 1 个坐标点：折线长度为零，地图上本来就是看不到线的，这不算故障。');
+            } else if (moved < 200) {
+                warn('移动距离不足 200 米：线会非常短，需要放大到街道级别才看得见。');
+            } else {
+                ok('有足够的位移，应该能画出一条可见的轨迹。');
+            }
+        }
+
+        function haversine(lat1, lon1, lat2, lon2) {
+            var R = 6371000;
+            var toRad = Math.PI / 180;
+            var dLat = (lat2 - lat1) * toRad;
+            var dLon = (lon2 - lon1) * toRad;
+            var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         }
 
         document.getElementById('btnRun').onclick = run;
