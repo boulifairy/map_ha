@@ -11,7 +11,7 @@
     <link rel="stylesheet" type="text/css" href="easyui/themes/default/easyui.css">
     <link rel="stylesheet" type="text/css" href="easyui/themes/icon.css">
     
-    <script src="config.js?v=20261205></script>
+    <script src="config.js?v=2026.12.8"></script>
     <script src="js/utils.js?v=20261205></script>
 	<script src="js/language.js?v=20261205></script>
     
@@ -23,7 +23,7 @@
     <script src="js/coordinateutil.js?v=20261205></script>
 	
 	<script type="text/javascript">
-		if (GaodeMapjscode!="") {
+		if (typeof GaodeMapjscode!=="undefined" && GaodeMapjscode!="") {
 			window._AMapSecurityConfig = {
 				securityJsCode:GaodeMapjscode,
 			}
@@ -31,7 +31,7 @@
     </script>
 
 	<script type="text/javascript">
-        var gaodeMapAPI = "<script src='https://webapi.amap.com/maps?v=1.4.15&key=" + GaodeMapKey + "&plugin=AMap.MarkerClusterer,AMap.Scale,AMap.MapType,AMap.Driving,AMap.Walking,AMap.Riding'><\/script>";
+        var gaodeMapAPI = "<script src='https://webapi.amap.com/maps?v=1.4.15&key=" + (typeof GaodeMapKey!=="undefined"?GaodeMapKey:"") + "&plugin=AMap.MarkerClusterer,AMap.Scale,AMap.MapType,AMap.Driving,AMap.Walking,AMap.Riding'><\/script>";
     //    console.info(gaodeMapAPI);
         document.write(gaodeMapAPI);
     </script>
