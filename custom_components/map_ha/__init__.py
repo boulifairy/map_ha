@@ -58,15 +58,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         f"&v={VERSION}"
     )
 
-    frontend.async_register_built_in_panel(
-        hass,
-        component_name="iframe",
-        sidebar_title=panel_name,
-        sidebar_icon="mdi:map",
-        frontend_url_path=DOMAIN,
-        config={"url": panel_url},
-        require_admin=False
-    )
+    try:
+        frontend.async_register_built_in_panel(
+            hass,
+            component_name="iframe",
+            sidebar_title=panel_name,
+            sidebar_icon="mdi:map",
+            frontend_url_path=DOMAIN,
+            config={"url": panel_url},
+            require_admin=False
+        )
+    except ValueError as err:
+        # 面板路径已被别的集成占用时不阻断整个集成，静态资源仍可访问
+        _LOGGER.error("注册侧边栏面板失败（路径 %s 被占用）：%s", DOMAIN, err)
 
     js_url = f'/map_ha_www/map.js?v={VERSION}'
     frontend.add_extra_js_url(hass, js_url)
