@@ -231,6 +231,17 @@ MapGaode.prototype = {
 			
 			that.DrawlineArr = lineArr;
 
+			// 整段时间只有一个坐标点时，折线长度为零，地图上什么也看不到，这里明确说明
+			var uniqSeed = {};
+			$.each(cCoordinate, function (i, n) {
+				uniqSeed[n.longitude + ',' + n.latitude] = 1;
+			});
+			if (Object.keys(uniqSeed).length <= 1) {
+				showAuthTip("这个设备在该时间段内只有 1 个坐标位置（没有移动），所以画不出轨迹线，地图上只能看到当前位置点。换个设备或换个时间段再试。");
+			} else {
+				hideAuthTip();
+			}
+
 			// 没加载到 MassMarks 插件时不要整段崩掉，轨迹线已经画出来了，直接收尾
 			if (typeof AMap.MassMarks !== "function") {
 				console.warn("AMap.MassMarks 插件不可用，跳过轨迹点锚点绘制");
