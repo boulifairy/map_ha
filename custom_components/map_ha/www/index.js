@@ -75,8 +75,16 @@ $(function() {
 	$('#btnDrawResume').linkbutton({text:txtDrawResume[lang]});
 	$('#btnDrawStop').linkbutton({text:txtDrawStop[lang]});
 		
-	$('#queryTimeFrom').datetimebox('setValue', getCurrentDate()+ " 00:00");
-	$('#queryTimeTo').datetimebox('setValue', getCurrentDate()+" 23:59");
+	// 默认查询最近 24 小时：原来的“今天 00:00–23:59”在早上查等于没数据
+	var __nowT = new Date();
+	var __fromT = new Date(__nowT.getTime() - 24 * 3600 * 1000);
+	var __p2 = function (n) { return n < 10 ? '0' + n : '' + n; };
+	var __fmt = function (d) {
+		return d.getFullYear() + '-' + __p2(d.getMonth() + 1) + '-' + __p2(d.getDate()) + ' ' +
+			__p2(d.getHours()) + ':' + __p2(d.getMinutes());
+	};
+	$('#queryTimeFrom').datetimebox('setValue', __fmt(__fromT));
+	$('#queryTimeTo').datetimebox('setValue', __fmt(__nowT));
 	
 	$('#btnQuery').linkbutton({text:txtTrackShow[lang]});
 	$('#btnBackhome').linkbutton({text:txtBackShow[lang]});
@@ -313,14 +321,26 @@ $(function() {
 	$('#btnQuery').bind('click', function(){
 	  try {
 		if($("#btnQuery").linkbutton("options").text == txtTrackShow[lang]) {
+			// 原来只认 getSelected：勾选复选框不会产生“选中行”，会导致点查询毫无反应
 			var rows = $('#deviceListGrid').datagrid('getSelected');
-			if (rows != undefined)
+			if (!rows) {
+				var checkedRows = $('#deviceListGrid').datagrid('getChecked');
+				if (checkedRows && checkedRows.length) { rows = checkedRows[0]; }
+			}
+			if (!rows) {
+				var allRows = $('#deviceListGrid').datagrid('getRows');
+				if (allRows && allRows.length) { rows = allRows[0]; }
+			}
+			if (!rows) {
+				showAuthTip("设备列表里没有可用设备，先确认存在带经纬度的 device_tracker。");
+				return;
+			}
 			{
 				$('#btnQuery').linkbutton({text:txtTrackHide[lang]});
 				var arr = getLocationData(rows["id"]);
 				map.query(arr,true);
 				trackBtnShow();
-				
+
 			}
 			
         } else {
