@@ -235,12 +235,14 @@ $(function() {
             //map.init(homePoint);
         },
 		error: function(XMLHttpRequest, textStatus, errorThrown) {
-                        //alert(XMLHttpRequest.status);
-                        //alert(XMLHttpRequest.readyState);
-                        alert(errorThrown);
-						
+                        authTipForStatus(XMLHttpRequest ? XMLHttpRequest.status : 0, "/api/config");
                     }
     });
+
+    // 拿不到家坐标时给个兜底，避免后面 map.init(null) 直接抛错导致整页空白
+    if (!homePoint) {
+        homePoint = { 'lon': 116.397428, 'lat': 39.909230 };
+    }
 	
 	//mengqi
 	//读取所有的zone信息
@@ -278,7 +280,19 @@ $(function() {
 			});
         }
     });
-	map.init(homePoint,arrZone);
+	// 高德脚本没加载成功时，给明确提示而不是留一片白
+    if (typeof AMap === "undefined") {
+        showAuthTip("高德 JS API 没有加载成功：检查外网访问（webapi.amap.com），或 URL 里的 gaodekey 是否为空。");
+    } else {
+        if (!GaodeMapKey) {
+            showAuthTip("URL 里没有 gaodekey 参数，地图无法创建。请通过侧边栏面板打开，或检查集成配置。");
+        }
+        try {
+            map.init(homePoint, arrZone);
+        } catch (e) {
+            showAuthTip("地图初始化失败：" + (e && e.message ? e.message : e));
+        }
+    }
 
     $("#toolbar_zoomin").click(function() {
         map.zoomin();
