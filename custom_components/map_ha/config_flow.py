@@ -22,6 +22,9 @@ VERSION = manifest.version
 
 _LOGGER = logging.getLogger(__name__)
 
+# 侧边栏默认显示名：可自定义，避免和官方地图重名
+DEFAULT_PANEL_NAME = "地图HA"
+
 @config_entries.HANDLERS.register(DOMAIN)
 class FlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
     @staticmethod
@@ -45,7 +48,7 @@ class FlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             self._abort_if_unique_id_configured()
             _LOGGER.debug(user_input)
             return self.async_create_entry(
-                title=DOMAIN, data=user_input
+                title=user_input.get("panelname") or DEFAULT_PANEL_NAME, data=user_input
             )
 
             return await self._show_config_form(user_input)
@@ -54,6 +57,7 @@ class FlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def _show_config_form(self, user_input):
         data_schema = OrderedDict()
+        data_schema[vol.Optional("panelname", default=DEFAULT_PANEL_NAME)] = str
         data_schema[vol.Required("gaodekey" ,default ="")] = str
         data_schema[vol.Optional("jscode" ,default ="")] = str
         data_schema[vol.Optional("longtoken" ,default ="")] = str
@@ -83,9 +87,12 @@ class OptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             if user_input["longtoken"] == "null":
                 user_input["longtoken"] = ""
+            if not user_input.get("panelname"):
+                user_input["panelname"] = DEFAULT_PANEL_NAME
             self.config.update(user_input)
             self.hass.config_entries.async_update_entry(
                 self.config_entry,
+                title=user_input["panelname"],
                 data=self.config
             )
             _LOGGER.debug(user_input)
@@ -106,6 +113,7 @@ class OptionsFlow(config_entries.OptionsFlow):
             step_id="user",
             data_schema=vol.Schema(
                 {
+                    vol.Optional("panelname", default=self.config.get("panelname", DEFAULT_PANEL_NAME)): cv.string,
                     vol.Required("gaodekey", default=self.config.get("gaodekey")): cv.string,
                     vol.Optional("jscode", default=self.config.get("jscode")): cv.string,
                     vol.Optional("longtoken", default=self.config.get("longtoken")): cv.string,

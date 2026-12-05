@@ -1,13 +1,25 @@
-# 地图HA集成 (map_haos)
+# 地图HA集成 (map_ha)
 
 基于高德地图的 Home Assistant 中文地图面板与卡片，支持设备定位、区域圈、回家路线与历史轨迹回放。
 
-- 中文名称：**地图HA集成**
-- 英文名称：**Map HAOS**
-- 集成域名：`map_haos`
-- 版本：2026.12.2
+- 中文名称：**地图HA**（侧边栏默认名，可自定义）
+- 英文名称：**Map HA**
+- 集成域名：`map_ha`
+- 仓库：`map_ha`
+- 版本：2026.12.3
 
-> 与官方 `map` 集成（OSM 底图）互不冲突，可同时安装。侧边栏入口叫「地图HA集成」，域名为 `map_haos`。
+> 与官方 `map` 集成（OSM 底图）互不冲突，可同时安装。侧边栏默认显示「地图HA」，在集成配置里可以改成任意名字，不怕和自带「地图」重名。
+
+## 命名说明
+
+| 用途 | 取值 | 能不能改 |
+|---|---|---|
+| 侧边栏显示名 | 默认「地图HA」 | 可以，集成 → 配置 → 侧边栏名称 |
+| 集成列表名称 | 地图HA集成 | 固定（manifest） |
+| 域名 / 目录 | `map_ha` | 固定，HA 要求小写字母数字下划线 |
+| 面板路径 | `/map_ha` | 固定，由域名决定 |
+
+侧边栏标题是纯文本，技术上可以带下划线，但会原样显示成 `map_ha` 这种样子，所以默认用中文名。
 
 本项目修改自 [cxlwill/ha-inkwavemap](https://github.com/cxlwill/ha-inkwavemap)（墨澜地图），并参考 [dscao/gaode_maps](https://github.com/dscao/gaode_maps) 的增强版本；代码与文档在此基础上做了 2026 版兼容修复与重命名。
 
@@ -28,14 +40,14 @@
 HACS → 集成 → 右上角「自定义存储库」，填入：
 
 ```
-https://github.com/boulifairy/map_haos
+https://github.com/boulifairy/map_ha
 ```
 
 类型选「集成」，下载后重启 Home Assistant。
 
 ### 方式二：手动
 
-把 `custom_components/map_haos` 整个目录复制到 `/config/custom_components/map_haos`，重启 HA。
+把 `custom_components/map_ha` 整个目录复制到 `/config/custom_components/map_ha`，重启 HA。
 
 ## 配置
 
@@ -43,6 +55,7 @@ https://github.com/boulifairy/map_haos
 
 | 字段 | 说明 |
 |---|---|
+| 侧边栏名称 | 默认「地图HA」，可改成任意名字，改完重载集成即生效 |
 | 高德地图 Web 端 key | 高德开放平台创建，服务平台必须选 **Web端(JS API)** |
 | 安全密钥 jscode | 2021-12 之后申请的 key 必须填，否则地图白屏 |
 | ha 的长期访问令牌 | **建议填**。头像 → 安全 → 长期访问令牌 |

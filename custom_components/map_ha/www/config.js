@@ -72,7 +72,7 @@ function getHaAuthToken() {
 function showAuthTip(html) {
     var el = document.getElementById("authTip");
     if (!el) {
-        console.warn("[map_haos] " + html);
+        console.warn("[map_ha] " + html);
         return;
     }
     el.innerHTML = html;

@@ -53,12 +53,12 @@ customElements.whenDefined('ha-panel-lovelace').then(() => {
         }
         
         return html`<iframe style="height: ${height}px;" 
-          src="/map_haos_www/card.html?hasstoken=${this.hasstoken}&v=${version}&idlist=${entity_id}&zoom=${zoom}"
+          src="/map_ha_www/card.html?hasstoken=${this.hasstoken}&v=${version}&idlist=${entity_id}&zoom=${zoom}"
           ></iframe>${stateObj ? html`<ha-attributes .hass=${this.hass} .stateObj=${stateObj}></ha-attributes>` : ''}`
       } else {
         if (!this.loading) {
           this.loading = true
-          this.hass.callWS({ type: 'map_haos', data: { type: 'gaodekey' } }).then(({ hasstoken }) => {
+          this.hass.callWS({ type: 'map_ha', data: { type: 'gaodekey' } }).then(({ hasstoken }) => {
 			sessionStorage['GAODE_HASSTOKEN'] = hasstoken;
 			this.hasstoken = hasstoken;
 		  })

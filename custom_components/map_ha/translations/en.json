@@ -2,14 +2,14 @@
     "config": {
         "step": {
             "user": {
-                "title": "Map HAOS",
+                "title": "Map HA",
                 "description": "API application: https://console.amap.com/dev/key/app",
                 "data": {
+                    "panelname": "Sidebar name (customizable, avoids clashing with the built-in map)",
                     "longtoken": "ha's long-term access token (required when using app or not saving password)",
-					"trackerids": "Track devices",
+                    "trackerids": "Track devices",
                     "gaodekey": "Gaode Map Web end key (incorrect will not display return route and time)",
                     "jscode": "Security key jscode"
-                    
                 }
             }
         },
@@ -20,10 +20,11 @@
     },
     "options": {
         "step": {
-            "user":{
+            "user": {
                 "data": {
+                    "panelname": "Sidebar name (customizable, avoids clashing with the built-in map)",
                     "longtoken": "ha's long-term access token (required when using app or not saving password)",
-					"trackerids": "Track devices (not selecting will be all devices)",
+                    "trackerids": "Track devices (not selecting will be all devices)",
                     "gaodekey": "Gaode Map Web end key (incorrect will not display return route and time)",
                     "jscode": "Security key jscode"
                 },
