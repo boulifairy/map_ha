@@ -35,23 +35,21 @@ SCHEMA_WEBSOCKET = websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
 )
 
 async def _async_sync_assets(hass: HomeAssistant) -> None:
-    """把集成自带的 www 同步到 config/www/map_ha，版本变化时才复制。"""
+    """把集成自带的 www 同步到 config/www/map_ha。
+
+    每次加载都强制覆盖：之前用 .version 标记判断，标记和实际文件容易不一致，
+    会导致 config/www/map_ha 里长期留着旧版 HTML，页面加载的仍是旧脚本。
+    """
 
     def _sync() -> None:
         src = hass.config.path("custom_components", DOMAIN, "www")
         dst = hass.config.path("www", ASSETS_NAME)
         marker = os.path.join(dst, ".version")
         try:
-            with open(marker, encoding="utf-8") as f:
-                if f.read().strip() == VERSION:
-                    return
-        except OSError:
-            pass
-        try:
             shutil.copytree(src, dst, dirs_exist_ok=True)
             with open(marker, "w", encoding="utf-8") as f:
                 f.write(VERSION)
-            _LOGGER.debug("地图前端资源已同步到 %s", dst)
+            _LOGGER.debug("地图前端资源已同步到 %s（版本 %s）", dst, VERSION)
         except OSError as err:
             _LOGGER.error("同步地图前端资源到 %s 失败：%s", dst, err)
 
