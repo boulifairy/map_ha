@@ -20,7 +20,7 @@
  *          遇到白屏先看这一行，再看页面顶部红条（#authTip）里的具体原因。
  */
 
-var MAPHA_VERSION = '1.0.13';
+var MAPHA_VERSION = '1.0.14';
 
 var map = new Map();
 var homePoint = null;

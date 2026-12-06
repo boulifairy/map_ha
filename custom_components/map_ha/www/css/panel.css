@@ -291,67 +291,61 @@
     margin: -1px 0 -1px;
 }
 
-/* 时间范围按钮：窄的时候竖排三行（开始 / 减号 / 结束，都居中），
-   卡片一拉宽就变成一行「开始 - 结束」。靠容器查询切换，见下面的 @container。 */
+/* 时间范围按钮：
+   - 宽度够（≥ 320px）时一行显示「开始 − 结束」，整行内容居中；
+   - 再窄才竖排三行（开始 / − / 结束），中间是一个短减号，不是长横线；
+   - 按钮按内容宽度排，不再撑满整行，所以两边不会出现大片空白。
+   切换靠容器查询，跟着卡片被拖宽拖窄实时生效。 */
 .dlp-pill {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-width: 0;
+    max-width: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 0;
     height: 54px;
-    padding: 2px 8px;
+    padding: 3px 12px;
     border: none;
     border-radius: 10px;
     background: rgba(255, 255, 255, .08);
     color: inherit;
-    font-size: 12.5px;
+    font-size: 12px;
     text-align: center;
     white-space: nowrap;
     overflow: hidden;
     cursor: pointer;
 }
 .dlp-rng-a,
-.dlp-rng-b,
-.dlp-rng-dash {
+.dlp-rng-b {
     display: block;
     width: 100%;
-    font-size: 11.5px;
-    line-height: 15px;
+    font-size: 12px;
+    line-height: 16px;
     text-align: center;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
-/* 三行形态里的分隔：不画文字减号（太小看不清），直接画一小段横线 */
+/* 分隔：就是一个减号字符，短、居中、不透明到 80%，跟日期同等可读 */
 .dlp-rng-dash {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 9px;
-    font-size: 0;
-    line-height: 9px;
-    opacity: 1;
-}
-.dlp-rng-dash::before {
-    content: '';
     display: block;
-    width: 20px;
-    height: 2px;
-    border-radius: 1px;
-    /* 跟着字色走：字看得清，横线就一定看得清（深色/浅色主题都成立） */
-    background: currentColor;
-    opacity: .7;
+    width: 100%;
+    font-size: 12px;
+    line-height: 12px;
+    text-align: center;
+    opacity: .8;
 }
-/* 卡片内宽够 420px 时并成一行：开始 - 结束 */
-@container (min-width: 420px) {
+/* 行内内容整体居中（时间 + 方式下拉 + 独立页面按钮） */
+.dlp-row-tight { justify-content: center; }
+/* 卡片内宽 ≥ 320px：并成一行「开始 − 结束」 */
+@container (min-width: 320px) {
     .dlp-pill {
         flex-direction: row;
-        gap: 8px;
+        gap: 7px;
         height: 36px;
-        padding: 0 10px;
+        padding: 2px 12px;
     }
     .dlp-rng-a,
     .dlp-rng-b,
@@ -359,12 +353,10 @@
         display: inline;
         width: auto;
         font-size: 12.5px;
-        line-height: 15px;
+        line-height: 16px;
         overflow: visible;
     }
-    /* 一行形态里分隔恢复成文字减号（「开始 − 结束」），横线只在三行形态用 */
-    .dlp-rng-dash { opacity: .7; }
-    .dlp-rng-dash::before { display: none; }
+    .dlp-rng-dash { opacity: .8; }
 }
 .dlp-pill:hover { background: rgba(255, 255, 255, .14); }
 
