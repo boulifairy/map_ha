@@ -325,7 +325,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.dlp-rng-dash { line-height: 12px; opacity: .45; }
+.dlp-rng-dash { font-size: 12px; line-height: 14px; opacity: .6; letter-spacing: 0; }
 /* 卡片内宽够 420px 时并成一行：开始 - 结束 */
 @container (min-width: 420px) {
     .dlp-pill {
@@ -343,7 +343,7 @@
         line-height: 15px;
         overflow: visible;
     }
-    .dlp-rng-dash { opacity: .5; }
+    .dlp-rng-dash { opacity: .6; }
 }
 .dlp-pill:hover { background: rgba(255, 255, 255, .14); }
 
