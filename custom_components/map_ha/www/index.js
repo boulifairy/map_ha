@@ -1,3 +1,5 @@
+var MAPHA_VERSION = '1.0.2';
+
 var map = new Map();
 var homePoint = null;
 var backhomeTrackEnabled = false;
@@ -267,7 +269,25 @@ $(function() {
 	LoadStorage();
 	trackBtnShow();
 	
-    DL.init({
+    // 角落常驻版本标记：一眼看出跑的是哪个版本的 index.js
+	function __tag(text) {
+		var d = document.getElementById('__maptag');
+		if (!d) {
+			d = document.createElement('div');
+			d.id = '__maptag';
+			d.style.cssText = 'position:fixed;left:10px;bottom:8px;z-index:99999;font:11px/1.5 "PingFang SC","Microsoft YaHei",sans-serif;' +
+				'color:rgba(255,255,255,.55);background:rgba(0,0,0,.35);padding:2px 8px;border-radius:8px;pointer-events:none;';
+			document.body.appendChild(d);
+		}
+		d.textContent = text;
+	}
+	__tag('前端 v' + MAPHA_VERSION + ' · 初始化中');
+
+	// 面板依赖 panel.js 提供的 DL；文件没同步或缓存对不上时给出明确提示，而不是整页黑屏
+	if (!window.DL) {
+		showAuthTip('设备浮层脚本 panel.js 没有加载成功（版本不一致或缓存）。请删除 config/www/map_ha 目录后重启 Home Assistant。');
+	} else {
+		DL.init({
 		onSelect: function (rowData) {
 			if (!rowData.lon || !rowData.lat) {
 				return;
@@ -280,6 +300,7 @@ $(function() {
 			} catch (e) { console.warn("切换设备显示失败", e); }
 		}
 	});
+	}
 	
 	if (getDataMode == "client"){
 		url = HomeAssistantWebAPIUrl + "/api/config";
@@ -373,7 +394,8 @@ $(function() {
     setTimeout(function () {
         var ok = false;
         try { ok = !!(map && map.map); } catch (e) { ok = false; }
-        if (ok) { return; }
+        if (ok) { __tag('前端 v' + MAPHA_VERSION + ' · 地图就绪'); return; }
+        __tag('前端 v' + MAPHA_VERSION + ' · 地图未初始化');
         var errs = (window.__mapHaErrs || []).join(' ｜ ');
         showAuthTip('地图没有初始化成功：' +
             (typeof AMap === 'undefined'
