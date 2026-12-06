@@ -1,4 +1,27 @@
-/* ===== 设备浮层（参照 HA 自带地图的卡片风格）===== */
+/* ============================================================================
+ * 设备浮层（卡片）样式 —— 参照 HA 自带地图的那种半透明卡片
+ *
+ * 结构（对应 index.html 里的 #deviceListWin）：
+ *   .dlp                 卡片外壳：绝对定位在左下角，固定 318px 宽，圆角 + 毛玻璃
+ *   .dlp-head            标题行：标题 / 设备数 / 版本号 / 关闭按钮
+ *   .dlp-search          搜索框
+ *   .dlp-list            设备列表（滚动区，滚动条隐藏）
+ *     .dlp-item          一行设备：勾选圆点 + 头像 + 名称/状态
+ *       .dlp-chk         勾选圆点（控制是否在地图上显示）
+ *       .dlp-ava         圆形头像，颜色由 panel.js 按设备 id 算
+ *   .dlp-foot            底部操作区：方式分段 / 主按钮 / 播放控制 / 状态文字
+ *     .dlp-seg           驾车·骑行·步行 三段切换（选中的加 .on）
+ *     .dlp-main          主按钮（显示轨迹），点过后加 .act 变成灰色“隐藏”
+ *     .dlp-play          四个播放控制按钮，容器加 .on 才显示
+ *     .dlp-status        状态/统计文字
+ *   .dlp-pop             时间范围浮层，绝对定位覆盖列表区，不会被裁切
+ *
+ * 尺寸约束：.dlp 用 max-height: calc(100% - 24px)，列表自己滚动，整卡不出现滚动条；
+ * 滚动条用 scrollbar-width:none 与 ::-webkit-scrollbar{width:0} 隐藏，滚轮仍然可用。
+ * 主题：暗色为默认，文件末尾 @media (prefers-color-scheme: light) 整套覆盖成浅色。
+ * ========================================================================== */
+
+/* ===== 卡片外壳 ===== */
 
 .dlp {
     position: absolute;
@@ -23,6 +46,7 @@
 
 .dlp * { box-sizing: border-box; }
 
+/* ===== 标题行 ===== */
 .dlp-head {
     display: flex;
     align-items: center;
@@ -57,6 +81,7 @@
 }
 .dlp-x:hover { opacity: 1; background: rgba(255, 255, 255, .1); }
 
+/* ===== 搜索框 ===== */
 .dlp-search { padding: 0 12px 8px; flex: 0 0 auto; }
 .dlp-search input {
     width: 100%;
@@ -72,6 +97,7 @@
 .dlp-search input::placeholder { color: rgba(255, 255, 255, .38); }
 .dlp-search input:focus { background: rgba(255, 255, 255, .12); }
 
+/* ===== 设备列表（滚动区，滚动条隐藏）===== */
 .dlp-list {
     flex: 1 1 auto;
     min-height: 96px;
@@ -83,6 +109,7 @@
 }
 .dlp-list::-webkit-scrollbar { width: 0; height: 0; }
 
+/* ===== 单行设备：勾选圆点 + 头像 + 名称/状态 ===== */
 .dlp-item {
     display: flex;
     align-items: center;
@@ -146,6 +173,7 @@
     text-overflow: ellipsis;
 }
 
+/* ===== 底部操作区 ===== */
 .dlp-foot {
     flex: 0 0 auto;
     display: flex;
@@ -185,6 +213,7 @@
 }
 .dlp-sq:hover { background: rgba(255, 255, 255, .16); }
 
+/* 方式切换：驾车 / 骑行 / 步行（三列等宽，选中的那一格加 .on） */
 .dlp-seg {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -209,6 +238,7 @@
     opacity: 1;
 }
 
+/* 主按钮：显示轨迹；查询中或已显示时加 .act 变成灰色 */
 .dlp-main {
     height: 38px;
     border: none;
@@ -222,6 +252,7 @@
 .dlp-main:hover { background: #4a88f5; }
 .dlp-main.act { background: rgba(255, 255, 255, .12); }
 
+/* 播放控制：上一段/播放/下一段/全览，容器加 .on 才显示（没画轨迹时隐藏） */
 .dlp-play {
     display: none;
     grid-template-columns: repeat(4, 1fr);
@@ -320,7 +351,7 @@
     cursor: pointer;
 }
 
-/* 浅色系统：换成浅色卡片 */
+/* ===== 浅色系统主题：只覆盖颜色，尺寸与布局与暗色完全一致 ===== */
 @media (prefers-color-scheme: light) {
     .dlp {
         background: rgba(255, 255, 255, .88);
@@ -335,10 +366,12 @@
     .dlp-item:hover { background: rgba(0, 0, 0, .05); }
     .dlp-item.sel { background: rgba(86, 148, 255, .16); }
     .dlp-chk { border-color: rgba(0, 0, 0, .22); }
-    .dlp-foot { background: rgba(0, 0, 0, .02); border-top-color: rgba(0, 0, 0, .06); }
+    /* ===== 底部操作区 ===== */
+.dlp-foot { background: rgba(0, 0, 0, .02); border-top-color: rgba(0, 0, 0, .06); }
     .dlp-pill, .dlp-sq, .dlp-sel { background: rgba(0, 0, 0, .06); }
     .dlp-pill:hover, .dlp-sq:hover { background: rgba(0, 0, 0, .1); }
-    .dlp-seg { background: rgba(0, 0, 0, .06); }
+    /* 方式切换：驾车 / 骑行 / 步行（三列等宽，选中的那一格加 .on） */
+.dlp-seg { background: rgba(0, 0, 0, .06); }
     .dlp-main.act { background: rgba(0, 0, 0, .1); }
     .dlp-ghost { border-color: rgba(0, 0, 0, .16); }
     .dlp-ghost:hover { background: rgba(0, 0, 0, .05); }

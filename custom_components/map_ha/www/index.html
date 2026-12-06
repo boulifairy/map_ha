@@ -1,3 +1,17 @@
+<!--
+  地图HA集成 —— 主面板页
+  由集成注册的静态路径提供（/map_ha/index.html），侧边栏「地图HA」用 iframe 打开本页。
+
+  结构自上而下：
+    1. head      脚本与样式（顺序不能乱：jquery → config/utils/language → map.js → panel.js → 高德 SDK）
+    2. body 开头  全局错误监听，任何未捕获异常都写进 #authTip 红条，避免整页黑屏无线索
+    3. #mapContainer  高德地图容器，里面内嵌设备浮层卡片 #deviceListWin（.dlp 系列）
+    4. 底部工具条     缩放 / 路况 / 回家 / 设备列表等图标按钮
+    5. #rangePop      时间范围浮层（两个 datetime-local + 快捷范围）
+    6. index.js       页面逻辑，最后加载
+
+  改版本号时：<script src="xxx.js?v=..."> 与 .dlp-ver 里的版本要一起改（有版本自检会对比）
+-->
 <html>
 
 <head>
@@ -13,18 +27,18 @@
     <script src="js/jquery-1.12.4.min.js"></script>
     
     
-    <script src="config.js?v=1.0.6"></script>
-    <script src="js/utils.js?v=1.0.6"></script>
-	<script src="js/language.js?v=1.0.6"></script>
+    <script src="config.js?v=1.0.7"></script>
+    <script src="js/utils.js?v=1.0.7"></script>
+	<script src="js/language.js?v=1.0.7"></script>
     
-    <script src="js/dock.js?v=1.0.6"></script>
+    <script src="js/dock.js?v=1.0.7"></script>
     <link rel="stylesheet" href='css/dock.css'/>
     
-    <script src="js/map.js?v=1.0.6"></script>
+    <script src="js/map.js?v=1.0.7"></script>
     <link rel="stylesheet" href='css/map.css'/>
-    <link rel="stylesheet" href='css/panel.css?v=1.0.6'/>
-    <script src="js/panel.js?v=1.0.6"></script>
-    <script src="js/coordinateutil.js?v=1.0.6"></script>
+    <link rel="stylesheet" href='css/panel.css?v=1.0.7'/>
+    <script src="js/panel.js?v=1.0.7"></script>
+    <script src="js/coordinateutil.js?v=1.0.7"></script>
 	
 	<script type="text/javascript">
 		if (typeof GaodeMapjscode!=="undefined" && GaodeMapjscode!="") {
@@ -47,8 +61,8 @@
     <script src="https://webapi.amap.com/ui/1.0/main.js"></script>
 	
     
-    <script src="js/mapgaode.js?v=1.0.6"></script>
-    <script src="js/mapbaidu.js?v=1.0.6"></script>
+    <script src="js/mapgaode.js?v=1.0.7"></script>
+    <script src="js/mapbaidu.js?v=1.0.7"></script>
     
     <style type="text/css">
         #authTip {
@@ -86,7 +100,7 @@
         if (window.console) { console.error('map_ha error', e); }
     });
     </script>
-    <script src="index.js?v=1.0.6"></script>
+    <script src="index.js?v=1.0.7"></script>
     <script type="text/javascript">
         // 版本自检：页面上的脚本和 HTML 不一致时（典型情况是服务器上残留了旧 index.js），直接说清楚
         (function () {
@@ -109,11 +123,12 @@
     </script>
 
     <div id="mapContainer" class="mapContainer">
-        <div id="deviceListWin" class="dlp" style="display:none;">
+        <!-- 设备浮层卡片：结构见 css/panel.css 顶部注释，逻辑在 js/panel.js（window.DL） -->
+    <div id="deviceListWin" class="dlp" style="display:none;">
             <div class="dlp-head">
                 <span class="dlp-ttl">设备</span>
                 <span class="dlp-cnt" id="dlpCnt">0</span>
-                <span class="dlp-ver">v1.0.6</span>
+                <span class="dlp-ver">v1.0.7</span>
                 <button class="dlp-x" id="dlpClose" type="button" title="关闭">✕</button>
             </div>
             <div class="dlp-search">
@@ -126,12 +141,14 @@
                     <button class="dlp-pill" id="trackRange" type="button">选择时间范围</button>
                     <button class="dlp-sq" id="btnOpenTrack" type="button" title="在独立页面打开">↗</button>
                 </div>
+                <!-- 轨迹方式：只影响轨迹配色、图标与回放速度，历史点本身没有交通方式 -->
                 <div class="dlp-seg" id="cbTrackMode" data-value="drive">
                     <button type="button" data-v="drive" class="on">驾车</button>
                     <button type="button" data-v="bike">骑行</button>
                     <button type="button" data-v="walk">步行</button>
                 </div>
                 <button class="dlp-main" id="btnQuery" type="button">查看轨迹</button>
+                <!-- 播放控制：没画出轨迹时容器没有 .on，整条隐藏（见 index.js trackBtnShow） -->
                 <div class="dlp-play" id="dlpPlay">
                     <button class="dlp-sq" id="btnDrawStart" type="button" title="播放">▶</button>
                     <button class="dlp-sq" id="btnDrawPause" type="button" title="暂停">❚❚</button>
@@ -145,6 +162,7 @@
                 </div>
             </div>
 
+            <!-- 时间范围浮层：绝对定位覆盖在列表区上方，永远不会被滚动区裁切 -->
             <div id="rangePop" class="dlp-pop">
                 <div class="dl-pop-quick">
                     <button type="button" data-p="today">今天</button>
@@ -168,6 +186,7 @@
             </div>
         </div>
     </div>
+    <!-- 底部工具条：图标 id 与 index.js 里绑定的事件一一对应，_disable 后缀是未激活状态图 -->
     <div id="dock">
         <img id="toolbar_zoomin" src="images/toolbar_zoomin_disable.png" width="32">
         <img id="toolbar_zoomout" src="images/toolbar_zoomout_disable.png" width="32">

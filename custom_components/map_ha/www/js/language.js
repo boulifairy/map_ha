@@ -1,3 +1,7 @@
+/**
+ * 界面文案表：每个变量都是 { cn, en } 结构，页面用 txtXxx[lang] 取当前语言。
+ * lang 目前固定为 cn；新加的面板文案只写了中文，切 en 时这些会显示 undefined。
+ */
 lang = "cn";
 
 var txtQueryTimeFrom = {

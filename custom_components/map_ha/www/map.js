@@ -1,4 +1,19 @@
-const CARD_VERSION = '1.0.6'
+/**
+ * 仪表盘卡片：自定义元素 <gaode-map>。
+ *
+ * 这个文件由集成在注册面板时用 add_extra_js_url 注入到 HA 前端，不参与面板页加载。
+ * 卡片本身不重画地图，而是把面板页 index.html 用 iframe 嵌进来，再用
+ * devicetrackeridlist 参数过滤成只显示配置的那一台设备 —— 这样面板与卡片共用一套代码，
+ * 不会出现「卡片版还是旧 UI」的情况。
+ *
+ * 参数 base 由后端传入（/map_ha），指向面板页所在目录。
+ *
+ * 卡片配置：
+ *   type: custom:gaode-map
+ *   entity_id: device_tracker.xxx   必填
+ *   zoom: 16                        可选，默认由后端 ZOOM 决定
+ */
+const CARD_VERSION = '1.0.7'
 
 // 面板页所在目录由集成在注册 js 时以 ?base= 传进来（/map_ha_assets 或 /local/map_ha），
 // 卡片 iframe 跟着走，就不会出现卡片指向一个不存在的旧目录的情况。

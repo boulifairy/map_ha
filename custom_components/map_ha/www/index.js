@@ -1,4 +1,26 @@
-var MAPHA_VERSION = '1.0.6';
+/**
+ * 地图HA集成 —— 主面板脚本（挂在 www/index.html 上）
+ *
+ * 这个文件负责「页面这一层」的所有交互，地图绘制本身在 js/mapgaode.js，
+ * 设备浮层卡片在 js/panel.js（window.DL），公共工具在 js/utils.js。
+ *
+ * 主要流程：
+ *     1. 取令牌（URL 参数 → localStorage/sessionStorage → 父窗口 hass）
+ *     2. 取 HA 配置（家坐标）和全部 zone，然后 map.init() 建图
+ *     3. 取 /api/states，把 device_tracker 塞进浮层列表，并每 10 秒刷新一次状态
+ *     4. 绑定浮层里的按钮：显示轨迹 / 回家路线 / 播放控制 / 时间范围浮层
+ *
+ * 全局状态（都在这个文件里第一段声明）：
+ *     map               js/map.js 里的地图门面对象，map.getMap().map 才是高德实例
+ *     homePoint         家的经纬度，来自 /api/config；拿不到时兜底成北京
+ *     trackRangeFrom/To 当前查询的轨迹时间范围（window 上的变量，独立轨迹页也读它）
+ *     trackMode         轨迹方式 drive / bike / walk，只影响配色、图标与回放速度
+ *
+ * 调试提示：左下角有一个常驻版本标记（__tag），显示「前端 v版本 · 地图就绪/未初始化」，
+ *          遇到白屏先看这一行，再看页面顶部红条（#authTip）里的具体原因。
+ */
+
+var MAPHA_VERSION = '1.0.7';
 
 var map = new Map();
 var homePoint = null;
@@ -102,7 +124,8 @@ $(function() {
 	$('#btnDrawResume').attr('title', txtDrawResume[lang]);
 	$('#btnDrawStop').attr('title', txtDrawStop[lang]);
 		
-	// 时间范围：默认最近 24 小时，控件用 laydate（双月日历 + 快捷范围）
+	// 时间范围：默认最近 24 小时，精确到分钟。
+	// 老版本这里用 laydate 双月日历，现在换成两个原生 datetime-local + 一排快捷范围，不再依赖第三方库。
 	var __p2 = function (n) { return n < 10 ? '0' + n : '' + n; };
 	var __fmtD = function (d) {
 		return d.getFullYear() + '-' + __p2(d.getMonth() + 1) + '-' + __p2(d.getDate());
@@ -112,6 +135,7 @@ $(function() {
 
 	function __dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0); }
 	function __dayEnd(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59); }
+	/** 快捷范围：传入 'today'/'week'/'lastmonth' 等，返回 [起, 止] 两个 Date（粒度到天） */
 	function __shortcutRange(kind) {
 		var t = __dayStart(new Date());
 		var monday = new Date(t); monday.setDate(t.getDate() - ((t.getDay() + 6) % 7));
@@ -138,6 +162,11 @@ $(function() {
 		return [t, t];
 	}
 
+	/**
+	 * 设置轨迹时间范围，并更新卡片上显示的那行文字（#trackRange）。
+	 * keepTime=true  保留传入的时分（时间浮层里手选的值）
+	 * keepTime=false 把范围拉回整天（快捷按钮「今天/昨天」用）
+	 */
 	function __setTrackRange(from, to, keepTime) {
 		if (keepTime) {
 			window.trackRangeFrom = new Date(from);
@@ -148,10 +177,12 @@ $(function() {
 		}
 		$('#trackRange').text(__fmtDT(window.trackRangeFrom) + '  →  ' + __fmtDT(window.trackRangeTo));
 	}
+	/** 格式化成「MM-DD HH:mm」，给卡片上的范围文字用 */
 	function __fmtDT(d) {
 		var p = function (n) { return n < 10 ? '0' + n : '' + n; };
 		return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
 	}
+	/** 格式化成 datetime-local 需要的「YYYY-MM-DDTHH:mm」 */
 	function __fmtLocal(d) {
 		var p = function (n) { return n < 10 ? '0' + n : '' + n; };
 		return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
@@ -159,12 +190,17 @@ $(function() {
 	__setTrackRange(new Date(Date.now() - 24 * 3600 * 1000), new Date(), true);
 
 	// 时间范围：自绘浮层，两个 datetime-local（日期+时分）+ 一排快捷范围
+	/** 把当前范围回填进时间浮层的两个输入框 */
 	function __syncPopInputs() {
 		$('#rpFrom').val(__fmtLocal(window.trackRangeFrom));
 		$('#rpTo').val(__fmtLocal(window.trackRangeTo));
 	}
 	__syncPopInputs();
 
+	/**
+	 * 应用浮层里选的时间范围。
+	 * 两个输入框都填了才生效；起止顺序反了自动交换；应用后关闭浮层。
+	 */
 	function __applyPopRange() {
 		var a = $('#rpFrom').val(), b = $('#rpTo').val();
 		if (!a || !b) { return; }
@@ -190,6 +226,7 @@ $(function() {
 	$('#rpOk').on('click', __applyPopRange);
 	$(document).on('click', function () { $('#rangePop').hide(); });
 	// 轨迹方式：驾车/骑行/步行（历史点本身没有交通方式，这里决定轨迹的颜色、图标和回放速度）
+	// 分段按钮 #cbTrackMode 用事件委托，选中的那个加 .on；正在看图时切方式会自动重查并重画
 	window.trackMode = 'drive';
 	$('#cbTrackMode').on('click', 'button', function () {
 		var v = $(this).attr('data-v') || 'drive';
@@ -211,6 +248,10 @@ $(function() {
     let drawCount = 0; // 计数器，记录1秒内的调用次数
     let lastCallTime = 0; // 记录上一次调用的时间
 
+    /**
+     * 限频调用「回家路线」：高德路径规划有调用配额，1 秒内最多画 2 条，多的顺延到下一秒。
+     * 多台车同时开启回家路线时靠这里避免一口气打满配额。
+     */
     function drawDrivingMarkerWithLimit(deviceId, homePoint, backhomeTrackType) {
         const currentTime = Date.now();
 
@@ -278,6 +319,7 @@ $(function() {
 	trackBtnShow();
 	
     // 角落常驻版本标记：一眼看出跑的是哪个版本的 index.js
+	/** 左下角常驻版本标记：写一行字，顺便当作「地图是否就绪」的可视信号 */
 	function __tag(text) {
 		var d = document.getElementById('__maptag');
 		if (!d) {
@@ -400,6 +442,7 @@ $(function() {
 
     // 看门狗：6 秒后地图还没建起来，就把原因直接写到提示条上
     // 之后继续轮询 30 秒，一旦地图起来了就把这条提示自动收回去（网络慢时不会一直挂着红条）
+    /** 地图是否真的建起来了：必须走 map.getMap().map，map.map 不是有效路径 */
     function __mapReady() {
         return !!__AM();
     }
@@ -573,12 +616,14 @@ $(function() {
 
 
 //mengqi
+/** 记住「回家路线」下拉框的选择（方式），写在 localStorage.inkwavemap */
 function SaveStorage(){
 	var data = {'cbBackhome.state': $('#cbBackhome').val()};
 	
 	storage.inkwavemap = JSON.stringify(data);
 }
 
+/** 读回上次保存的回家方式，页面加载时调用一次 */
 function LoadStorage(){
 	var data = storage.inkwavemap;
 	try
@@ -594,9 +639,14 @@ function LoadStorage(){
 	}
 }
 
+/**
+ * 拉取一台设备在 [trackRangeFrom, trackRangeTo] 区间内的历史位置。
+ * 返回 [{ longitude, latitude, ts, updatedate, lnglat }]，坐标缺失的点直接丢弃；
+ * 空结果、只有记录没有坐标这两种情况都会在页面顶部红条给出原因。
+ */
 function getLocationData(deviceId){
 	var str_deviceid = "device_tracker." + deviceId;
-	// 时间范围来自 laydate 区间控件（window.trackRangeFrom / trackRangeTo）
+	// 时间范围来自卡片上的时间浮层（window.trackRangeFrom / window.trackRangeTo）
 	var __qFrom = window.trackRangeFrom || new Date(Date.now() - 24 * 3600 * 1000);
 	var __qTo = window.trackRangeTo || new Date();
 	var __fmtQ = function (d) {
@@ -666,6 +716,7 @@ function getLocationData(deviceId){
 	return arr;
 }
 
+/** 播放控制条只在已画出轨迹时显示（主按钮为“显示轨迹”状态时收起） */
 function trackBtnShow(){
 	if($('#btnQuery').text() == txtTrackShow[lang]) {
 		$('#dlpPlay').removeClass('on');
@@ -740,6 +791,7 @@ function getDevice(deviceId) {
     setInterval(getDeviceFun, 10000);
 }
 
+/** 取字符串前 5 个字符，用来把长地址压成「XX路XX号」这种简短状态 */
 function getLeftFiveChars(str) {
   if (str === null || str === undefined) {
     return "";
@@ -751,6 +803,7 @@ function getLeftFiveChars(str) {
   return str.slice(0, 5);
 }
 
+/** 取字符串后 5 个字符（当前未使用，保留给需要截尾的场景） */
 function getRightFiveChars(str) {
   if (str === null || str === undefined) {
     return "";
@@ -877,6 +930,10 @@ $(document).on("updateDrivingState", function(event, params) {
     updateDeviceList(params['deviceId'], {state_r: params['state'] });
 });
 
+/**
+ * 同步右上角工具按钮的图标：按 map.isXxx() 的结果在 _enable / _disable 两张图之间切换。
+ * ids 是要刷新的按钮名数组，如 ['zoomin','zoomout']。
+ */
 function syncToolbarState(ids) {
     for(var idIndex in ids) {
         var id = ids[idIndex];
@@ -888,6 +945,10 @@ function syncToolbarState(ids) {
     }
 }
 
+/**
+ * 下面三个是对设备浮层（window.DL）的薄封装：
+ * 保留老代码里的调用名字，将来换列表实现时只改 js/panel.js。
+ */
 function getDeviceListValue(deviceId, colName) {
     return DL.getValue(deviceId, colName);
 }

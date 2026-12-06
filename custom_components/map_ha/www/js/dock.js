@@ -1,3 +1,7 @@
+/**
+ * 底部工具栏图标的鼠标跟随放大效果：靠近时图标变大，离开时还原。
+ * 只影响视觉，不影响业务逻辑，删掉也不影响功能。
+ */
 window.onload = function() {
     document.onmousemove = function(ev) {
         var oevent = ev || event;

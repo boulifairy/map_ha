@@ -1,3 +1,7 @@
+/*
+ * 底部工具条（#dock）：一条贴在页面底部的半透明条，图标居中排列。
+ * 图标本身的放大动画在 js/dock.js 里用 mousemove 控制。
+ */
 #dock {
 	position: absolute;
 	bottom: 0;

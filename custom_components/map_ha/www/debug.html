@@ -1,3 +1,10 @@
+<!--
+  自检页（/map_ha/debug.html）：面板白屏时先用它确认三件事
+    1. 有没有拿到 hasstoken（能读 /api/config 就说明令牌有效）
+    2. /api/states 能不能拉、device_tracker 有多少台
+    3. 逐台扫最近 7 天，看谁有位移、谁只有 1 个点
+  本页不做业务，只输出诊断信息，可以随时删掉。
+-->
 <!DOCTYPE html>
 <html lang="zh-CN">
 

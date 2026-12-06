@@ -1,3 +1,22 @@
+/**
+ * 高德底图实现（MapGaode）—— 所有真正画在地图上的东西都在这个文件里。
+ *
+ * 与其它文件的关系：
+ *     js/map.js       地图门面（Map），只做转发，页面调用 map.xxx() 最终落到这里
+ *     js/mapbaidu.js  百度底图实现，目前是空壳，保留结构便于以后替换底图
+ *     index.js        页面交互层，负责调这里的 draw / query / drawdrivingmarker 等
+ *
+ * 实例里维护的图层（都是「同类东西放一个变量」，重新查询时按需清理）：
+ *     map                  AMap.Map 实例，页面里要用 map.getMap().map 访问
+ *     trafficLayer         实时路况瓦片图层
+ *     homerangeLayerArr    所有 zone 的地理围栏（Circle），homepointLayerArr 是对应的标签
+ *     devicesLayer         { 设备id: SimpleMarker }，一台设备一个点
+ *     devicesDrivingLayer  { 设备id: AMap.Driving/Riding/Walking }，回家路线
+ *     markerClusterer      点位聚合（gridSize 20，点密集时自动合并）
+ *     trackPlaybackLayer   轨迹回放用的移动点，DrawlineArr 是回放路径
+ *
+ * 坐标：HA 存的是 WGS84，高德要 GCJ02，所以进出都过 getCustomCoordinate / getStandardCoordinate。
+ */
 function MapGaode() {
     this.map = null;
     this.trafficLayer = null;
@@ -18,6 +37,13 @@ function MapGaode() {
 }
 ZOOM = query.get('zoom') || 15;
 MapGaode.prototype = {
+    /**
+     * 建图：加载 SimpleMarker 插件 → 创建 AMap.Map → 加比例尺/图层控件
+     * → 画所有 zone（标签 + 圆形围栏）→ 建点位聚合 → 最后触发 mapInitFinished 事件。
+     * index.js 监听 mapInitFinished 后才开始拉设备列表，所以这里必须最后一步触发。
+     * @param {object} coordinate 家坐标 { lon, lat }，缺省时已由 index.js 兜底
+     * @param {Array}  zone       所有 zone.* 实体整理出来的数组
+     */
     init: function(coordinate,zone) {
         var that = this;
 
@@ -135,6 +161,7 @@ MapGaode.prototype = {
         });
     },
 	
+	/** 把 HA 的事件转发给父窗口（面板是 iframe，点设备点要能弹出 HA 的实体详情） */
 	fireEvent: function(type, data = {}) {
 		const event = new Event(type, {
 		  bubbles: true,
@@ -145,11 +172,25 @@ MapGaode.prototype = {
 		parent.document.querySelector('home-assistant').dispatchEvent(event);
 	},
 	
-	//mengqi
+	/** 画轨迹的入口：index.js 点「显示轨迹」时调这个，(null) 则表示清空 */
 	query: function(coordinate) {
 		this.drawTrackPlaybackmarker(coordinate);
 	},
 	
+	/**
+	 * 根据历史点画轨迹并准备回放。
+	 *
+	 * 处理要点：
+	 *   1. 先清掉上一次的折线/移动点/聚合点，避免多层叠加
+	 *   2. WGS84 → GCJ02 转换后再画
+	 *   3. 按时间间隔断开分段：相邻两点超过 GAP_MS 就分成新的一段，
+	 *      否则设备离线半天后会有一条直线「瞬移」穿过地图
+	 *   4. 单点的段补一个圆点，否则地图上什么都看不到
+	 *   5. 统计结果写进 window.__mapHaTrackInfo = { rows, points, segs, dist }，
+	 *      面板用它回显「坐标点 N 个，分 M 段，里程约 X km」
+	 *
+	 * 配色按 window.trackMode 区分：驾车深蓝 #0A3D91 / 骑行青 #00897B / 步行橙 #E8710A。
+	 */
 	drawTrackPlaybackmarker: function(coordinate) {
         if(null == this.map) {
             showAuthTip("地图实例还没创建好，无法绘制轨迹，请稍后再点一次查询。");
@@ -373,6 +414,7 @@ MapGaode.prototype = {
 		  
     },
 	
+	/** 开始回放：沿轨迹路径按速度移动标记（速度由 trackMode 决定：驾车 1000 / 骑行 700 / 步行 400） */
 	DrawStart: function() {
 		var that = this;
 		if (!that.trackPlaybackLayer || !that.DrawlineArr) { return; }
@@ -380,26 +422,32 @@ MapGaode.prototype = {
 		that.trackPlaybackLayer.moveAlong(that.DrawlineArr, speed);
 	},
 	
+	/** 暂停回放 */
 	DrawPause: function() {
 		this.trackPlaybackLayer.pauseMove();
 	},
 	
+	/** 继续回放 */
 	DrawResume: function() {
 		this.trackPlaybackLayer.resumeMove();
 	},
 	
+	/** 停止回放（标记停在当前位置，不回到起点） */
 	DrawStop: function() {
 		this.trackPlaybackLayer.stopMove();
 	},
     
+    /** GCJ02 → WGS84：高德坐标转回 HA 存的原始坐标 */
     getStandardCoordinate: function(coordinate) {
         return coordinateutil.gcj_decrypt(coordinate.lat, coordinate.lon);
     },
     
+    /** WGS84 → GCJ02：HA 的坐标转成高德能用的坐标，所有绘制前都要过这一步 */
     getCustomCoordinate: function(coordinate) {
         return coordinateutil.gcj_encrypt(coordinate.lat, coordinate.lon);
     },
     
+    /** 地图居中到某个坐标（点列表里的设备时用） */
     center: function(coordinate) {
         var cCoordinate = this.getCustomCoordinate(coordinate);
         this.map.setCenter([cCoordinate.lon, cCoordinate.lat]);
@@ -428,6 +476,7 @@ MapGaode.prototype = {
         }
     },
     
+    /** 重算聚合点：只把 visible 为 true 的设备交给 markerClusterer */
     updateMarkerClusterer: function() {
         var markers = [];
         for(var deviceid in this.devicesLayer) {
@@ -438,6 +487,7 @@ MapGaode.prototype = {
         this.markerClusterer.setMarkers(markers);
     },
     
+    /** 显示/隐藏某台设备的点位（列表里点勾选圆点时调用），并同步聚合 */
     showdevicemarker: function(deviceid, flag) {
         if(this.devicesLayer[deviceid]) {
             if(flag) {
@@ -519,6 +569,7 @@ MapGaode.prototype = {
         }
     },
     
+	/** 统一控制所有「回家路线」图层的显隐 */
 	drawdrivingmarkerShow: function(flag) {
 		if(null == this.map) {
             return;

@@ -1,3 +1,8 @@
+/*
+ * 地图容器基础样式：让 html/body/.mapContainer 撑满整个 iframe，
+ * 地图外面的浮层（.dlp 卡片、#dock、#authTip）才能用 absolute/fixed 定位。
+ * 面板卡片的样式在 panel.css，两者不重叠。
+ */
 html,
 body,
 .mapContainer {

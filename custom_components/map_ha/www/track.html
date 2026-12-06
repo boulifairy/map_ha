@@ -1,3 +1,17 @@
+<!--
+  独立轨迹回放页（/map_ha/track.html，需要自己带 hasstoken/gaodekey/jscode 参数）。
+
+  与主面板的区别：主面板是「选设备 → 看轨迹」的常驻浮层，本页是整屏的大画布，适合
+  慢慢看一段长途轨迹。面板里的 ↗ 按钮会把当前设备与时间范围带过来。
+
+  页面结构：
+    #bar     顶部单行工具栏：设备下拉、方式下拉、from/to 时间、快捷范围、查询
+    #map     高德地图
+    #stat    轨迹统计（点数 / 段数 / 里程）
+
+  时间口径到分钟（datetime-local），提交时补齐为 :00 / :59 再请求
+  /api/history/period/<entity>?filter_entity_id=...
+-->
 <!DOCTYPE html>
 <html lang="zh-CN">
 
@@ -78,7 +92,7 @@
     <div id="map"></div>
     <div id="tip"></div>
 
-    <script src="js/coordinateutil.js?v=1.0.6"></script>
+    <script src="js/coordinateutil.js?v=1.0.7"></script>
     <script>
         var tipEl = document.getElementById('tip');
         var statsEl = document.getElementById('stats');

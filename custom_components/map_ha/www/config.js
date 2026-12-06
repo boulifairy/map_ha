@@ -1,3 +1,17 @@
+/**
+ * 页面级配置与公共小工具（index.html / track.html / debug.html 都会先加载它）。
+ *
+ * 这里只放两类东西：
+ *   1. 从 URL 参数和本地存储里读出来的全局变量（HomeAssistantWebAPIUrl、GaodeMapKey、
+ *      DeviceTrackerIDList、LongTimeToken 等），老代码直接引用这些名字，改名要全局搜。
+ *   2. 令牌解析、顶部提示条这类被多个页面共用的小函数。
+ *
+ * 参数来源（都由后端 __init__.py 拼进面板 URL）：
+ *   hasstoken           HA 长期访问令牌
+ *   gaodekey / jscode   高德 JS API 的 key 与安全密钥
+ *   devicetrackeridlist 集成配置里勾选的设备，逗号分隔
+ */
+
 HomeAssistantWebAPIUrl="./../.."
 
 const query = new URLSearchParams(location.search)
