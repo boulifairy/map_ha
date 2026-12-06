@@ -9,20 +9,28 @@
         html, body { height: 100%; margin: 0; font: 14px/1.6 "Microsoft YaHei", "PingFang SC", sans-serif; }
         #bar {
             position: fixed; z-index: 20; top: 10px; left: 10px; right: 10px;
-            display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-            background: rgba(255, 255, 255, .96); border: 1px solid #ddd; border-radius: 10px;
+            background: rgba(255, 255, 255, .97); border: 1px solid #ddd; border-radius: 10px;
             padding: 10px 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, .12);
         }
-        #bar select, #bar input, #bar button {
-            font: inherit; padding: 6px 10px; border: 1px solid #ccc; border-radius: 6px; background: #fff;
+        .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+        .row:last-child { margin-bottom: 0; }
+        select, input[type=date], button {
+            font: inherit; padding: 5px 9px; border: 1px solid #ccc; border-radius: 6px; background: #fff; height: 32px;
         }
-        #bar button { cursor: pointer; background: #1a73e8; color: #fff; border-color: #1a73e8; }
-        #bar button.ghost { background: #fff; color: #333; border-color: #ccc; }
+        button { cursor: pointer; }
+        #draw { background: #1a73e8; color: #fff; border-color: #1a73e8; }
+        .chip {
+            padding: 3px 10px; border: 1px solid #d5d5d5; border-radius: 14px; background: #fafafa;
+            cursor: pointer; font-size: 13px; height: auto; line-height: 22px;
+        }
+        .chip:hover { background: #eef4ff; border-color: #1a73e8; color: #1a73e8; }
+        .sep { width: 1px; height: 22px; background: #e2e2e2; margin: 0 2px; }
+        .label { color: #666; font-size: 13px; }
         #stats { color: #333; font-size: 13px; }
         #map { position: absolute; inset: 0; }
         #tip {
-            position: fixed; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%);
-            max-width: 80%; padding: 14px 18px; border-radius: 10px; background: rgba(197, 48, 48, .96);
+            position: fixed; z-index: 30; left: 50%; top: 55%; transform: translate(-50%, -50%);
+            max-width: 78%; padding: 14px 18px; border-radius: 10px; background: rgba(197, 48, 48, .96);
             color: #fff; font-size: 14px; display: none; box-shadow: 0 6px 20px rgba(0, 0, 0, .25);
         }
     </style>
@@ -30,117 +38,165 @@
 
 <body>
     <div id="bar">
-        <select id="entity"></select>
-        <select id="range">
-            <option value="today">今天</option>
-            <option value="yesterday">昨天</option>
-            <option value="7d">最近 7 天</option>
-            <option value="30d">最近 30 天</option>
-            <option value="custom">自定义</option>
-        </select>
-        <select id="gap" title="相邻两次定位间隔超过该值就断开，避免把两段无关行程连成直线">
-            <option value="5">断点 5 分钟</option>
-            <option value="10" selected>断点 10 分钟</option>
-            <option value="30">断点 30 分钟</option>
-            <option value="60">断点 60 分钟</option>
-            <option value="0">不断开</option>
-        </select>
-        <input id="from" type="datetime-local" style="display:none">
-        <input id="to" type="datetime-local" style="display:none">
-        <button id="draw">查询轨迹</button>
-        <button id="fit" class="ghost">全览</button>
-        <span id="stats"></span>
+        <div class="row">
+            <span class="label">对象</span>
+            <select id="kind">
+                <option value="all">全部</option>
+                <option value="person">人员</option>
+                <option value="car">车辆</option>
+            </select>
+            <select id="entity" style="min-width:300px"></select>
+            <span class="sep"></span>
+            <input id="d1" type="date">
+            <span class="label">至</span>
+            <input id="d2" type="date">
+            <button id="draw">查询轨迹</button>
+            <button id="play" class="chip">播放</button>
+            <button id="fit" class="chip">全览</button>
+        </div>
+        <div class="row">
+            <span class="label">快捷</span>
+            <button class="chip" data-preset="today">今天</button>
+            <button class="chip" data-preset="yesterday">昨天</button>
+            <button class="chip" data-preset="before">前天</button>
+            <button class="chip" data-preset="before2">大前天</button>
+            <button class="chip" data-preset="week">本周</button>
+            <button class="chip" data-preset="lastweek">上周</button>
+            <button class="chip" data-preset="month">本月</button>
+            <button class="chip" data-preset="lastmonth">上月</button>
+            <button class="chip" data-preset="year">本年</button>
+            <button class="chip" data-preset="lastyear">上年</button>
+            <span class="sep"></span>
+            <span class="label">断点</span>
+            <select id="gap">
+                <option value="5">5 分钟</option>
+                <option value="10" selected>10 分钟</option>
+                <option value="30">30 分钟</option>
+                <option value="60">60 分钟</option>
+                <option value="0">不断开</option>
+            </select>
+            <span id="stats"></span>
+        </div>
     </div>
     <div id="map"></div>
     <div id="tip"></div>
 
-    <script src="js/coordinateutil.js?v=2026.12.15"></script>
+    <script src="js/coordinateutil.js?v=2026.12.19"></script>
     <script>
         var tipEl = document.getElementById('tip');
         var statsEl = document.getElementById('stats');
-        var mapEl = document.getElementById('map');
+        var selEntity = document.getElementById('entity');
+        var selKind = document.getElementById('kind');
+        var inp1 = document.getElementById('d1');
+        var inp2 = document.getElementById('d2');
 
-        function tip(text) { tipEl.textContent = text; tipEl.style.display = 'block'; }
+        function tip(t) { tipEl.textContent = t; tipEl.style.display = 'block'; }
         function clearTip() { tipEl.style.display = 'none'; }
 
-        function param(name) {
-            var m = new RegExp('[?&]' + name + '=([^&]*)').exec(location.search);
+        function param(n) {
+            var m = new RegExp('[?&]' + n + '=([^&]*)').exec(location.search);
             return m ? decodeURIComponent(m[1]) : '';
         }
-
-        function readKey(name) {
-            var v = param(name);
+        function readKey(n) {
+            var v = param(n);
             if (v) { return v; }
-            try { return localStorage.getItem('map_ha_' + name) || ''; } catch (e) { return ''; }
+            try { return localStorage.getItem('map_ha_' + n) || ''; } catch (e) { return ''; }
         }
-
         function getToken() {
             var keys = ['hassTokens', 'tokens', 'authToken'];
             for (var i = 0; i < keys.length; i++) {
                 try {
                     var raw = localStorage.getItem(keys[i]) || sessionStorage.getItem(keys[i]);
                     if (!raw) { continue; }
-                    var obj = JSON.parse(raw);
-                    if (obj && obj.access_token) { return obj.access_token; }
+                    var o = JSON.parse(raw);
+                    if (o && o.access_token) { return o.access_token; }
                 } catch (e) { }
             }
             return '';
         }
-
         function p2(n) { return n < 10 ? '0' + n : '' + n; }
-
-        function iso(date) {
-            var off = -date.getTimezoneOffset();
-            var sign = off >= 0 ? '+' : '-';
-            var abs = Math.abs(off);
-            return date.getFullYear() + '-' + p2(date.getMonth() + 1) + '-' + p2(date.getDate()) + 'T' +
-                p2(date.getHours()) + ':' + p2(date.getMinutes()) + ':' + p2(date.getSeconds()) +
-                sign + p2(Math.floor(abs / 60)) + ':' + p2(abs % 60);
+        function dateStr(d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+        function isoAt(d, h, mi, s) {
+            var off = -d.getTimezoneOffset(), sign = off >= 0 ? '+' : '-', abs = Math.abs(off);
+            return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + 'T' +
+                p2(h) + ':' + p2(mi) + ':' + p2(s) + sign + p2(Math.floor(abs / 60)) + ':' + p2(abs % 60);
         }
 
-        function rangeOf(kind) {
+        function presetRange(kind) {
             var now = new Date();
-            var start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
-            var end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
-            if (kind === 'today') { return [start, end]; }
-            if (kind === 'yesterday') {
-                start.setDate(start.getDate() - 1); end.setDate(end.getDate() - 1);
-                return [start, end];
+            var t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            var monday = new Date(t); monday.setDate(t.getDate() - ((t.getDay() + 6) % 7));
+            var lastMonday = new Date(monday); lastMonday.setDate(monday.getDate() - 7);
+            var lastSunday = new Date(monday); lastSunday.setDate(monday.getDate() - 1);
+            var monthStart = new Date(t.getFullYear(), t.getMonth(), 1);
+            var lastMonthStart = new Date(t.getFullYear(), t.getMonth() - 1, 1);
+            var lastMonthEnd = new Date(t.getFullYear(), t.getMonth(), 0);
+            var yearStart = new Date(t.getFullYear(), 0, 1);
+            var lastYearStart = new Date(t.getFullYear() - 1, 0, 1);
+            var lastYearEnd = new Date(t.getFullYear() - 1, 11, 31);
+            switch (kind) {
+                case 'today': return [t, t];
+                case 'yesterday': var y = new Date(t); y.setDate(t.getDate() - 1); return [y, y];
+                case 'before': var b = new Date(t); b.setDate(t.getDate() - 2); return [b, b];
+                case 'before2': var b2 = new Date(t); b2.setDate(t.getDate() - 3); return [b2, b2];
+                case 'week': return [monday, t];
+                case 'lastweek': return [lastMonday, lastSunday];
+                case 'month': return [monthStart, t];
+                case 'lastmonth': return [lastMonthStart, lastMonthEnd];
+                case 'year': return [yearStart, t];
+                case 'lastyear': return [lastYearStart, lastYearEnd];
             }
-            if (kind === '7d') { return [new Date(Date.now() - 7 * 864e5), now]; }
-            if (kind === '30d') { return [new Date(Date.now() - 30 * 864e5), now]; }
-            var f = document.getElementById('from').value;
-            var t = document.getElementById('to').value;
-            return [f ? new Date(f) : start, t ? new Date(t) : end];
+            return [t, t];
         }
 
-        function haversine(a, b) {
+        function setRange(a, b) {
+            inp1.value = dateStr(a);
+            inp2.value = dateStr(b);
+        }
+
+        function haversine(lat1, lon1, lat2, lon2) {
             var R = 6371000, rad = Math.PI / 180;
-            var dLat = (b[1] - a[1]) * rad, dLon = (b[0] - a[0]) * rad;
+            var dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
             var x = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-                Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+                Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
             return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
         }
 
-        var amap = null, ready = false, key = readKey('gaodekey'), jscode = readKey('jscode');
-        var trackLines = [];
-        var token = getToken();
+        var amap = null, ready = false, trackLines = [], token = getToken();
+        var lastRaw = [], playTimer = null, playMarker = null;
+        var key = readKey('gaodekey'), jscode = readKey('jscode');
+        var allEntities = [];
 
-        function loadAmap() {
-            if (!key) { tip('这个页面拿不到高德 key：请先从侧边栏面板打开一次（面板会把 key 写进本地存储），或带上 ?gaodekey= 参数。'); return; }
-            if (jscode) { window._AMapSecurityConfig = { securityJsCode: jscode }; }
-            var s = document.createElement('script');
-            s.src = 'https://webapi.amap.com/maps?v=1.4.15&plugin=AMap.Scale,AMap.ToolBar&key=' + encodeURIComponent(key);
-            s.onload = function () {
-                if (typeof AMap === 'undefined') { tip('高德脚本加载了，但没有暴露 AMap，通常是 key 类型不对（要用 Web端 JS API 的 key）。'); return; }
-                amap = new AMap.Map('map', { zoom: 12, resizeEnable: true, center: [106.27, 38.47] });
-                amap.addControl(new AMap.Scale());
-                amap.addControl(new AMap.ToolBar({ position: 'RT' }));
-                ready = true;
-                draw();
-            };
-            s.onerror = function () { tip('高德脚本请求失败，检查网络是否能访问 webapi.amap.com。'); };
-            document.body.appendChild(s);
+        function isCar(s) {
+            var name = (s.attributes && s.attributes.friendly_name ? s.attributes.friendly_name : '') + s.entity_id;
+            return /车|car|vehicle|宝骏|云海|auto/i.test(name);
+        }
+
+        function fillEntities() {
+            var kind = selKind.value;
+            var prev = selEntity.value || param('entity');
+            selEntity.innerHTML = '';
+            var groups = { person: [], car: [] };
+            allEntities.forEach(function (s) {
+                (isCar(s) ? groups.car : groups.person).push(s);
+            });
+            var order = kind === 'person' ? ['person'] : kind === 'car' ? ['car'] : ['person', 'car'];
+            order.forEach(function (g) {
+                if (!groups[g].length) { return; }
+                var og = document.createElement('optgroup');
+                og.label = g === 'car' ? '车辆' : '人员设备';
+                groups[g].forEach(function (s) {
+                    var a = s.attributes || {};
+                    var hasPos = a.latitude !== undefined && a.longitude !== undefined;
+                    var opt = document.createElement('option');
+                    opt.value = s.entity_id;
+                    var label = a.friendly_name || s.entity_id;
+                    opt.textContent = label + (hasPos ? '' : '（当前无坐标）');
+                    og.appendChild(opt);
+                });
+                selEntity.appendChild(og);
+            });
+            if (prev) { selEntity.value = prev; }
         }
 
         function fetchStates() {
@@ -150,39 +206,48 @@
                     return r.json();
                 })
                 .then(function (list) {
-                    var sel = document.getElementById('entity');
-                    var trackers = list.filter(function (s) {
-                        return s.entity_id.indexOf('device_tracker.') === 0; });
-                    trackers.forEach(function (s) {
-                        var opt = document.createElement('option');
-                        var a = s.attributes || {};
-                        var hasPos = a.latitude !== undefined && a.longitude !== undefined;
-                        opt.value = s.entity_id;
-                        opt.textContent = s.entity_id + (hasPos ? '（有坐标）' : '（无坐标）');
-                        sel.appendChild(opt);
-                    });
-                    var want = param('entity');
-                    if (want) { sel.value = want; }
+                    allEntities = list.filter(function (s) { return s.entity_id.indexOf('device_tracker.') === 0; });
+                    fillEntities();
                 });
+        }
+
+        function loadAmap() {
+            if (!key) { tip('拿不到高德 key：请先从侧边栏面板打开一次（面板会把 key 存到本地），或给本页加 ?gaodekey= 参数。'); return; }
+            if (jscode) { window._AMapSecurityConfig = { securityJsCode: jscode }; }
+            var s = document.createElement('script');
+            s.src = 'https://webapi.amap.com/maps?v=1.4.15&plugin=AMap.Scale,AMap.ToolBar&key=' + encodeURIComponent(key);
+            s.onload = function () {
+                if (typeof AMap === 'undefined') { tip('高德脚本返回了，但 AMap 没暴露，通常是 key 类型不对（需要 Web端 JS API 的 key）。'); return; }
+                amap = new AMap.Map('map', { zoom: 12, resizeEnable: true, center: [106.27, 38.47] });
+                amap.addControl(new AMap.Scale());
+                amap.addControl(new AMap.ToolBar({ position: 'RT' }));
+                ready = true;
+                draw();
+            };
+            s.onerror = function () { tip('高德脚本请求失败，检查是否能访问 webapi.amap.com。'); };
+            document.body.appendChild(s);
         }
 
         function draw() {
             clearTip();
             if (!ready) { return; }
-            var entity = document.getElementById('entity').value;
-            if (!entity) { tip('没有可用的 device_tracker 实体。'); return; }
-            var range = rangeOf(document.getElementById('range').value);
-            var url = location.origin + '/api/history/period/' + encodeURIComponent(iso(range[0])) +
-                '?end_time=' + encodeURIComponent(iso(range[1])) +
+            var entity = selEntity.value;
+            if (!entity) { tip('没有可查询的设备实体。'); return; }
+            if (!inp1.value || !inp2.value) { tip('请选择开始和结束日期。'); return; }
+
+            var fromD = new Date(inp1.value + 'T00:00:00');
+            var toD = new Date(inp2.value + 'T23:59:59');
+            if (fromD > toD) { tip('开始日期晚于结束日期。'); return; }
+
+            var url = location.origin + '/api/history/period/' + encodeURIComponent(isoAt(fromD, 0, 0, 0)) +
+                '?end_time=' + encodeURIComponent(isoAt(toD, 23, 59, 59)) +
                 '&filter_entity_id=' + encodeURIComponent(entity);
             statsEl.textContent = '查询中…';
 
             fetch(url, { headers: { Authorization: 'Bearer ' + token } })
                 .then(function (r) {
                     if (!r.ok) {
-                        return r.text().then(function (t) {
-                            throw new Error('history ' + r.status + ' ' + t.slice(0, 120));
-                        });
+                        return r.text().then(function (t) { throw new Error('history ' + r.status + ' ' + t.slice(0, 120)); });
                     }
                     return r.json();
                 })
@@ -199,73 +264,58 @@
                     });
 
                     if (amap) { amap.clearMap(); }
+                    trackLines = [];
+                    lastRaw = raw;
 
                     if (!raw.length) {
                         statsEl.textContent = '';
-                        tip('这段时间（' + iso(range[0]) + ' ~ ' + iso(range[1]) + '）没有带经纬度的记录，共 ' + rows.length + ' 条历史状态。');
+                        tip('这段时间内没有带经纬度的记录（共 ' + rows.length + ' 条历史状态）。');
                         return;
                     }
 
-                    // 相邻两次定位间隔太大时断开，避免把两段无关的行程用一条直线连起来
                     var gapMs = parseInt(document.getElementById('gap').value, 10) * 60000;
-                    var segments = [];
-                    var current = [raw[0].p];
+                    var segments = [], current = [raw[0].p];
                     for (var i = 1; i < raw.length; i++) {
-                        var dt = raw[i].t - raw[i - 1].t;
-                        if (gapMs > 0 && dt > gapMs) {
-                            segments.push(current);
-                            current = [];
-                        }
+                        if (gapMs > 0 && raw[i].t - raw[i - 1].t > gapMs) { segments.push(current); current = []; }
                         current.push(raw[i].p);
                     }
                     segments.push(current);
 
                     var dist = 0;
-                    var lines = [];
                     segments.forEach(function (seg) {
                         if (seg.length < 2) { return; }
-                        for (var k = 1; k < seg.length; k++) { dist += haversine(seg[k - 1], seg[k]); }
+                        for (var k = 1; k < seg.length; k++) {
+                            dist += haversine(seg[k - 1][1], seg[k - 1][0], seg[k][1], seg[k][0]);
+                        }
                         var pl = new AMap.Polyline({
-                            path: seg,
-                            strokeColor: '#1a73e8',
-                            strokeWeight: 5,
-                            strokeOpacity: 0.9,
-                            lineJoin: 'round',
-                            showDir: true,
-                            zIndex: 50
+                            path: seg, strokeColor: '#1a73e8', strokeWeight: 5, strokeOpacity: 0.9,
+                            lineJoin: 'round', showDir: true, zIndex: 50
                         });
                         amap.add(pl);
-                        lines.push(pl);
+                        trackLines.push(pl);
                     });
 
-                    // 单点的段（设备停着没动）补一个点标记，不然会隐形
                     segments.forEach(function (seg) {
                         if (seg.length !== 1) { return; }
                         amap.add(new AMap.CircleMarker({
                             center: seg[0], radius: 4, strokeColor: '#fff', strokeWeight: 1,
-                            fillColor: '#1a73e8', fillOpacity: 0.9, zIndex: 55
+                            fillColor: '#1a73e8', fillOpacity: .9, zIndex: 55
                         }));
                     });
 
-                    var first = raw[0].p;
-                    var lastP = raw[raw.length - 1].p;
-                    amap.add(new AMap.Marker({ position: first, zIndex: 60, label: { content: '起点', direction: 'top' } }));
-                    amap.add(new AMap.Marker({ position: lastP, zIndex: 60, label: { content: '终点', direction: 'top' } }));
+                    amap.add(new AMap.Marker({ position: raw[0].p, zIndex: 60, label: { content: '起点', direction: 'top' } }));
+                    amap.add(new AMap.Marker({ position: raw[raw.length - 1].p, zIndex: 60, label: { content: '终点', direction: 'top' } }));
 
-                    amap.setFitView(lines.length ? lines : [new AMap.Marker({ position: lastP })], false, [60, 60, 120, 60]);
-                    trackLines = lines;
+                    if (trackLines.length) { amap.setFitView(trackLines, false, [70, 70, 130, 70]); }
 
                     var span = raw.length > 1 ? (raw[raw.length - 1].t - raw[0].t) / 60000 : 0;
-                    var avgGap = raw.length > 1 ? span / (raw.length - 1) : 0;
-                    statsEl.textContent = '坐标点 ' + raw.length + ' 个，分 ' + segments.length + ' 段，里程约 ' +
+                    var avg = raw.length > 1 ? span / (raw.length - 1) : 0;
+                    statsEl.textContent = '坐标点 ' + raw.length + '，分 ' + segments.length + ' 段，里程约 ' +
                         (dist >= 1000 ? (dist / 1000).toFixed(2) + ' km' : Math.round(dist) + ' 米') +
-                        '，平均间隔 ' + (avgGap >= 1 ? avgGap.toFixed(1) + ' 分钟' : Math.round(avgGap * 60) + ' 秒');
+                        '，平均间隔 ' + (avg >= 1 ? avg.toFixed(1) + ' 分钟' : Math.round(avg * 60) + ' 秒');
 
                     if (raw.length === 1) {
-                        tip('这个设备在该时间段内只有 1 个位置，没有移动，所以看不到线，只有位置点。');
-                    } else if (segments.length > 3) {
-                        tip('这段数据里有 ' + segments.length + ' 段被断开（相邻定位间隔超过阈值），说明设备中途长时间没有上报，'
-                            + '所以看到的是几段独立的线，不是一条连续的行程。把“断点”调大可以看到更连贯的连接。');
+                        tip('这段时间内只有 1 个位置，设备没移动，所以没有线，只有位置点。');
                     }
                 })
                 .catch(function (e) {
@@ -274,22 +324,49 @@
                 });
         }
 
-        document.getElementById('range').onchange = function () {
-            var custom = this.value === 'custom';
-            document.getElementById('from').style.display = custom ? '' : 'none';
-            document.getElementById('to').style.display = custom ? '' : 'none';
-        };
-        document.getElementById('draw').onclick = draw;
-        document.getElementById('fit').onclick = function () {
-            if (amap && trackLines.length) { amap.setFitView(trackLines, false, [60, 60, 120, 60]); }
-        };
-        document.getElementById('gap').onchange = draw;
+        setRange(new Date(), new Date());
+
+        document.querySelectorAll('.chip[data-preset]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var r = presetRange(b.getAttribute('data-preset'));
+                setRange(r[0], r[1]);
+                draw();
+            });
+        });
+        selKind.addEventListener('change', function () { fillEntities(); draw(); });
+        selEntity.addEventListener('change', draw);
+        inp1.addEventListener('change', draw);
+        inp2.addEventListener('change', draw);
+        document.getElementById('gap').addEventListener('change', draw);
+        document.getElementById('draw').addEventListener('click', draw);
+        document.getElementById('play').addEventListener('click', function () {
+            if (!amap || lastRaw.length < 2) { tip('先查询出一段轨迹再播放。'); return; }
+            if (playTimer) { clearInterval(playTimer); playTimer = null; }
+            var i = 0;
+            if (playMarker) { amap.remove(playMarker); }
+            playMarker = new AMap.Marker({
+                position: lastRaw[0].p, zIndex: 70,
+                label: { content: '▶', direction: 'top' }
+            });
+            amap.add(playMarker);
+            amap.setZoomAndCenter(16, lastRaw[0].p);
+            var stepMs = Math.max(60, Math.min(400, Math.round(6000 / lastRaw.length)));
+            playTimer = setInterval(function () {
+                i++;
+                if (i >= lastRaw.length) { clearInterval(playTimer); playTimer = null; return; }
+                playMarker.setPosition(lastRaw[i].p);
+            }, stepMs);
+        });
+
+        document.getElementById('fit').addEventListener('click', function () {
+            if (amap && trackLines.length) { amap.setFitView(trackLines, false, [70, 70, 130, 70]); }
+        });
 
         if (!token) {
-            tip('拿不到 HA 令牌：请在已登录 HomeAssistant 的同一个浏览器、同一域名下打开本页。');
+            tip('拿不到 HA 令牌：请在已登录 HomeAssistant 的同一浏览器、同一域名下打开本页。');
         } else {
             fetchStates().then(loadAmap).catch(function (e) {
-                tip('读取实体列表失败：' + (e && e.message ? e.message : e));
+                tip('读取实体失败：' + (e && e.message ? e.message : e));
             });
         }
     </script>
