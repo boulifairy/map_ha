@@ -1,4 +1,4 @@
-var MAPHA_VERSION = '1.0.5';
+var MAPHA_VERSION = '1.0.6';
 
 var map = new Map();
 var homePoint = null;

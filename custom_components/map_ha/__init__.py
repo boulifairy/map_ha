@@ -3,9 +3,11 @@ from homeassistant.core import HomeAssistant
 import homeassistant.helpers.config_validation as cv
 import voluptuous as vol
 from homeassistant.components import websocket_api, frontend
+from homeassistant.components.http import HomeAssistantView
 
 import datetime
 import logging
+import mimetypes
 import os
 import shutil
 from urllib.parse import quote
@@ -24,11 +26,57 @@ PANEL_URL_KEY = f"{DOMAIN}_js_url"
 ASSETS_NAME = "map_ha"
 ASSETS_URL = f"/local/{ASSETS_NAME}"
 
-# 面板与卡片直接从集成目录加载（静态路径），不再依赖 config/www 那份拷贝，
+# 面板与卡片直接从集成目录读取文件，路径就是 /map_ha/<文件名>，不再经过 config/www 的拷贝，
 # 避免两边文件不一致时出现「HTML 是新的、JS 还是旧的」这种部署混用问题。
-ASSETS_STATIC = f"/{DOMAIN}_assets"
+# 注意：/map_ha 本身是侧边栏面板路由，所以这里用 /map_ha/{filename} 的子路径视图，
+# 两者不冲突（面板只匹配精确的 /map_ha）。
+ASSETS_STATIC = f"/{DOMAIN}"
 ASSETS_SRC = os.path.join("custom_components", DOMAIN, "www")
 ASSETS_STATIC_KEY = f"{DOMAIN}_static_ready"
+
+
+class MapHaAssetsView(HomeAssistantView):
+    """把集成目录里的 www 直接当静态目录提供。"""
+
+    url = f"/{DOMAIN}/{{filename:.*}}"
+    name = f"{DOMAIN}:assets"
+    requires_auth = False
+
+    def __init__(self, root: str) -> None:
+        self._root = os.path.realpath(root)
+
+    async def get(self, request, filename: str):
+        from aiohttp import web
+
+        rel = (filename or "").strip("/")
+        if rel == "" or rel.endswith("/"):
+            rel = (rel + "index.html").strip("/")
+
+        target = os.path.realpath(os.path.join(self._root, rel))
+        # 目录穿越保护
+        if not (target == self._root or target.startswith(self._root + os.sep)):
+            return web.Response(status=403, text="forbidden")
+        if not os.path.isfile(target):
+            return web.Response(status=404, text="not found")
+
+        ctype, _ = mimetypes.guess_type(target)
+        if target.endswith((".js", ".mjs")):
+            ctype = "application/javascript"
+        elif target.endswith(".css"):
+            ctype = "text/css"
+        elif target.endswith((".html", ".htm")):
+            ctype = "text/html"
+
+        return web.FileResponse(
+            target,
+            headers={
+                "Content-Type": (ctype or "application/octet-stream") + (
+                    "; charset=utf-8" if (ctype or "").startswith(("text/", "application/javascript")) else ""
+                ),
+                # 文件名带 ?v=版本号，这里就不让浏览器长期缓存，避免又出现新旧混用
+                "Cache-Control": "no-cache",
+            },
+        )
 
 # 侧边栏默认显示名（可在集成配置里改）
 DEFAULT_PANEL_NAME = "地图HA集成"
@@ -41,32 +89,23 @@ SCHEMA_WEBSOCKET = websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
 )
 
 async def _async_register_static(hass: HomeAssistant) -> bool:
-    """把集成目录里的 www 注册成静态路径（/map_ha_assets）。
+    """把集成目录里的 www 挂到 /map_ha/<文件名>。
 
-    注册成功返回 True；HA 版本过老或重复注册失败时返回 False，调用方退回 /local。
+    注册成功返回 True；失败返回 False，调用方退回 /local 那份拷贝。
     """
     if hass.data.get(ASSETS_STATIC_KEY):
         return True
 
-    path = hass.config.path(ASSETS_SRC)
     try:
-        from homeassistant.components.http import StaticPathConfig
-
-        await hass.http.async_register_static_paths(
-            [StaticPathConfig(ASSETS_STATIC, path, False)]
-        )
-    except ImportError:
-        try:
-            hass.http.register_static_path(ASSETS_STATIC, path, False)
-        except Exception as err:  # noqa: BLE001
-            _LOGGER.error("注册静态资源路径 %s 失败：%s", ASSETS_STATIC, err)
-            return False
+        hass.http.register_view(MapHaAssetsView(hass.config.path(ASSETS_SRC)))
     except Exception as err:  # noqa: BLE001
-        _LOGGER.error("注册静态资源路径 %s 失败：%s", ASSETS_STATIC, err)
+        _LOGGER.error("注册前端资源视图 %s 失败：%s", ASSETS_STATIC, err)
         return False
 
     hass.data[ASSETS_STATIC_KEY] = True
-    _LOGGER.debug("地图前端资源静态路径已注册：%s -> %s", ASSETS_STATIC, path)
+    _LOGGER.debug(
+        "地图前端资源已挂到 %s/（来源 %s）", ASSETS_STATIC, hass.config.path(ASSETS_SRC)
+    )
     return True
 
 

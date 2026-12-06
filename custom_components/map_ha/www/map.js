@@ -1,4 +1,4 @@
-const CARD_VERSION = '1.0.5'
+const CARD_VERSION = '1.0.6'
 
 // 面板页所在目录由集成在注册 js 时以 ?base= 传进来（/map_ha_assets 或 /local/map_ha），
 // 卡片 iframe 跟着走，就不会出现卡片指向一个不存在的旧目录的情况。
