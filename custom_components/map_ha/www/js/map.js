@@ -94,14 +94,10 @@ Map.prototype = {
     },
     
     devicelist: function() {
-        if($('#deviceListWin').is(":visible")) {
-            $('#deviceListWin').window('close');
-        } else {
-            $('#deviceListWin').window('open');
-            // 面板是 flex 布局，打开后让 datagrid 按容器重新量一次高度，避免表格塌成 0 或冒出滚动条
-            setTimeout(function () {
-                try { $('#deviceListGrid').datagrid('resize'); } catch (e) { }
-            }, 50);
+        if (window.DL && window.DL.isOpen()) {
+            window.DL.hide();
+        } else if (window.DL) {
+            window.DL.show();
         }
     },
             
@@ -126,7 +122,7 @@ Map.prototype = {
     },
     
     isdevicelist: function() {
-        return $('#deviceListWin').is(":visible");
+        return !!(window.DL && window.DL.isOpen());
     }
 
 }

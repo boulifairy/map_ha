@@ -86,10 +86,11 @@ $(function() {
 	
 	getDataMode = "client";  //不再使用server模式，client模式安全性没问题
 
-	$('#btnDrawStart').linkbutton({text:txtDrawStart[lang]});
-	$('#btnDrawPause').linkbutton({text:txtDrawPause[lang]});
-	$('#btnDrawResume').linkbutton({text:txtDrawResume[lang]});
-	$('#btnDrawStop').linkbutton({text:txtDrawStop[lang]});
+	// 播放控制是图标按钮，不再用 easyui linkbutton
+	$('#btnDrawStart').attr('title', txtDrawStart[lang]);
+	$('#btnDrawPause').attr('title', txtDrawPause[lang]);
+	$('#btnDrawResume').attr('title', txtDrawResume[lang]);
+	$('#btnDrawStop').attr('title', txtDrawStop[lang]);
 		
 	// 时间范围：默认最近 24 小时，控件用 laydate（双月日历 + 快捷范围）
 	var __p2 = function (n) { return n < 10 ? '0' + n : '' + n; };
@@ -127,24 +128,40 @@ $(function() {
 		return [t, t];
 	}
 
-	function __setTrackRange(from, to) {
-		window.trackRangeFrom = __dayStart(from);
-		window.trackRangeTo = __dayEnd(to);
-		$('#trackRange').val(__fmtD(window.trackRangeFrom) + ' ~ ' + __fmtD(window.trackRangeTo));
+	function __setTrackRange(from, to, keepTime) {
+		if (keepTime) {
+			window.trackRangeFrom = new Date(from);
+			window.trackRangeTo = new Date(to);
+		} else {
+			window.trackRangeFrom = __dayStart(from);
+			window.trackRangeTo = __dayEnd(to);
+		}
+		$('#trackRange').text(__fmtDT(window.trackRangeFrom) + '  →  ' + __fmtDT(window.trackRangeTo));
 	}
-	__setTrackRange(new Date(Date.now() - 24 * 3600 * 1000), new Date());
+	function __fmtDT(d) {
+		var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+		return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+	}
+	function __fmtLocal(d) {
+		var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+		return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+	}
+	__setTrackRange(new Date(Date.now() - 24 * 3600 * 1000), new Date(), true);
 
-	// 时间范围：自绘浮层（不依赖 laydate），点开是两个日期框 + 一排快捷范围
+	// 时间范围：自绘浮层，两个 datetime-local（日期+时分）+ 一排快捷范围
 	function __syncPopInputs() {
-		$('#rpFrom').val(__fmtD(window.trackRangeFrom));
-		$('#rpTo').val(__fmtD(window.trackRangeTo));
+		$('#rpFrom').val(__fmtLocal(window.trackRangeFrom));
+		$('#rpTo').val(__fmtLocal(window.trackRangeTo));
 	}
 	__syncPopInputs();
 
 	function __applyPopRange() {
 		var a = $('#rpFrom').val(), b = $('#rpTo').val();
 		if (!a || !b) { return; }
-		__setTrackRange(new Date(a + 'T00:00:00'), new Date(b + 'T00:00:00'));
+		var fa = new Date(a), fb = new Date(b);
+		if (isNaN(fa.getTime()) || isNaN(fb.getTime())) { return; }
+		if (fa > fb) { var tmp = fa; fa = fb; fb = tmp; }
+		__setTrackRange(fa, fb, true);
 		$('#rangePop').hide();
 	}
 
@@ -156,25 +173,30 @@ $(function() {
 	$('#rangePop').on('click', function (e) { e.stopPropagation(); });
 	$('#rangePop .dl-pop-quick button').on('click', function () {
 		var r = __shortcutRange($(this).attr('data-p'));
-		$('#rpFrom').val(__fmtD(r[0]));
-		$('#rpTo').val(__fmtD(r[1]));
+		$('#rpFrom').val(__fmtLocal(__dayStart(r[0])));
+		$('#rpTo').val(__fmtLocal(__dayEnd(r[1])));
 		__applyPopRange();
 	});
 	$('#rpOk').on('click', __applyPopRange);
 	$(document).on('click', function () { $('#rangePop').hide(); });
 	// 轨迹方式：驾车/骑行/步行（历史点本身没有交通方式，这里决定轨迹的颜色、图标和回放速度）
 	window.trackMode = 'drive';
-	$('#cbTrackMode').on('change', function () {
-		window.trackMode = this.value || 'drive';
+	$('#cbTrackMode').on('click', 'button', function () {
+		var v = $(this).attr('data-v') || 'drive';
+		if ($('#cbTrackMode').attr('data-value') === v) { return; }
+		$('#cbTrackMode').attr('data-value', v);
+		$('#cbTrackMode button').removeClass('on');
+		$(this).addClass('on');
+		window.trackMode = v;
 		// 正在看轨迹时切方式，直接按新方式重画一次
-		if ($('#btnQuery').linkbutton('options').text == txtTrackHide[lang]) {
-			$('#btnQuery').linkbutton({ text: txtTrackShow[lang] });
+		if ($('#btnQuery').text() == txtTrackHide[lang]) {
+			$('#btnQuery').text(txtTrackShow[lang]);
 			$('#btnQuery').click();
 		}
 	});
 	
-	$('#btnQuery').linkbutton({text:txtTrackShow[lang]});
-	$('#btnBackhome').linkbutton({text:txtBackShow[lang]});
+	$('#btnQuery').text(txtTrackShow[lang]);
+	$('#btnBackhome').text(txtBackShow[lang]);
     
     let drawCount = 0; // 计数器，记录1秒内的调用次数
     let lastCallTime = 0; // 记录上一次调用的时间
@@ -207,99 +229,57 @@ $(function() {
 	backhomeType.push({ "text": txtBackDrive[lang], "id": "drive" });
 	backhomeType.push({ "text": txtBackRide[lang], "id": "ride" });
 	backhomeType.push({ "text": txtBackWalk[lang], "id": "walk" });
-    $("#cbBackhome").combobox("loadData", backhomeType);
+	(function () {
+		var opt = '';
+		for (var i = 0; i < backhomeType.length; i++) {
+			opt += '<option value="' + backhomeType[i].id + '">' + backhomeType[i].text + '</option>';
+		}
+		$('#cbBackhome').html(opt);
+	})();
 	let isComboboxEnabled = true; // 标志变量，记录下拉框是否可操作
-    $("#cbBackhome").combobox({
-        onChange: function (n, o) {
+    $("#cbBackhome").on('change', function () {
             if (!isComboboxEnabled) {
                 return; // 如果下拉框不可操作，直接返回
             }
 
             // 禁用下拉框
             isComboboxEnabled = false;
-            $("#cbBackhome").combobox('disable'); // 禁用下拉框（如果使用 jQuery EasyUI）
+            $("#cbBackhome").prop('disabled', true);
 
             // 设置2秒后重新启用下拉框
             setTimeout(() => {
                 isComboboxEnabled = true;
-                $("#cbBackhome").combobox('enable'); // 启用下拉框（如果使用 jQuery EasyUI）
+                $("#cbBackhome").prop('disabled', false);
             }, 2000);
 
             // 原有的逻辑
-            backhomeTrackType = n;
-            var rows = $("#deviceListGrid").datagrid("getChecked");
+            backhomeTrackType = this.value;
+            var rows = DL.getChecked();
 
             for (var i = 0; i < rows.length; i++) {
-                //map.showdevicemarker(rows[i].id, true);
                 if (backhomeTrackEnabled == true) {
                     drawDrivingMarkerWithLimit(rows[i].id, homePoint, backhomeTrackType); // 替换为限频调用
                 }
             }
             SaveStorage();
-        }
     });
-	//var cbBackhomedata = $('#cbBackhome').combobox('getData');
-	//$('#cbBackhome').combobox('select',cbBackhomedata[0].id);
 
 	LoadStorage();
 	trackBtnShow();
 	
-	if ($("#cbBackhome").combobox("getValue") == "")
-	{
-		var cbBackhomedata = $('#cbBackhome').combobox('getData');
-		$('#cbBackhome').combobox('select',cbBackhomedata[0].id);
-	}
-	
-    $("#deviceListGrid").datagrid({
-		idField : 'id',
-		
-        onClickRow: function(rowIndex,rowData) {
-            if(!rowData.lon || !rowData.lat) {
-                return;
-            }
-            
-            map.center({
-                'lon': rowData.lon,
-                'lat': rowData.lat
-            });
-        },
-        
-        onCheckAll: function(rows) {
-            for(var index in rows) {
-                rows[index].checked = true;
-                map.showdevicemarker(rows[index].id, true);
-                //map.drawdrivingmarker(rows[index].id, homePoint, backhomeTrackType);
-                let drawCount = 0; // 计数器，记录1秒内的调用次数
-                let lastCallTime = 0; // 记录上一次调用的时间
-                for (var index in rows) {
-                    map.showdevicemarker(rows[index].id, true);
-                }
-            }
-			//map.drawdrivingmarkerShow(backhomeTrackEnabled);
-        },
-        
-        onCheck: function(rowIndex, rowData) {
-            rowData.checked = true;
-            map.showdevicemarker(rowData.id, true);
-            //map.drawdrivingmarker(rowData.id, homePoint, backhomeTrackType);
-			//map.drawdrivingmarkerShow(backhomeTrackEnabled);
-        },
-        
-        onUncheckAll: function(rows) {
-            for(var index in rows) {
-                rows[index].checked = false;
-                map.showdevicemarker(rows[index].id, false);
-            }
-			//map.drawdrivingmarkerShow(backhomeTrackEnabled);
-        },
-        
-        onUncheck: function(rowIndex, rowData) {
-            rowData.checked = false;
-            map.showdevicemarker(rowData.id, false);
-            //map.drawdrivingmarker(rowData.id, homePoint, backhomeTrackType);
-			//map.drawdrivingmarkerShow(backhomeTrackEnabled);
-        }	
-    });
+    DL.init({
+		onSelect: function (rowData) {
+			if (!rowData.lon || !rowData.lat) {
+				return;
+			}
+			map.center({ 'lon': rowData.lon, 'lat': rowData.lat });
+		},
+		onToggle: function (rowData, checked) {
+			try {
+				map.showdevicemarker(rowData.id, checked);
+			} catch (e) { console.warn("切换设备显示失败", e); }
+		}
+	});
 	
 	if (getDataMode == "client"){
 		url = HomeAssistantWebAPIUrl + "/api/config";
@@ -407,15 +387,15 @@ $(function() {
 	
 	$('#btnQuery').bind('click', function(){
 	  try {
-		if($("#btnQuery").linkbutton("options").text == txtTrackShow[lang]) {
-			// 原来只认 getSelected：勾选复选框不会产生“选中行”，会导致点查询毫无反应
-			var rows = $('#deviceListGrid').datagrid('getSelected');
+		if($('#btnQuery').text() == txtTrackShow[lang]) {
+			// 优先用选中的行，其次用勾选的第一台，最后退到列表第一台
+			var rows = DL.getSelected();
 			if (!rows) {
-				var checkedRows = $('#deviceListGrid').datagrid('getChecked');
+				var checkedRows = DL.getChecked();
 				if (checkedRows && checkedRows.length) { rows = checkedRows[0]; }
 			}
 			if (!rows) {
-				var allRows = $('#deviceListGrid').datagrid('getRows');
+				var allRows = DL.getRows();
 				if (allRows && allRows.length) { rows = allRows[0]; }
 			}
 			if (!rows) {
@@ -423,7 +403,7 @@ $(function() {
 				return;
 			}
 			{
-				$('#btnQuery').linkbutton({text:txtTrackHide[lang]});
+				$('#btnQuery').text(txtTrackHide[lang]).addClass('act');
 				$('#dlStatus').text('查询中…');
 				var arr = getLocationData(rows["id"]);
 				window.__mapHaTrackInfo = null;
@@ -445,7 +425,7 @@ $(function() {
         } else {
 			map.DrawStop();
 			map.query(null,false);
-            $('#btnQuery').linkbutton({text:txtTrackShow[lang]});
+            $('#btnQuery').text(txtTrackShow[lang]).removeClass('act');
 			trackBtnShow();
         }
 		SaveStorage();
@@ -456,9 +436,9 @@ $(function() {
     });
 	let isButtonEnabled = true; // 标志变量，记录按钮是否可点击
 
-	// 打开独立的历史轨迹页（不依赖 easyui / 旧绘制逻辑）
+	// 打开独立的历史轨迹页（备用视图）
 	$('#btnOpenTrack').bind('click', function () {
-		var row = $('#deviceListGrid').datagrid('getSelected');
+		var row = DL.getSelected();
 		var url = 'track.html?v=' + Date.now();
 		if (row && row.id) { url += '&entity=device_tracker.' + row.id; }
 		window.open(url, '_blank');
@@ -471,25 +451,25 @@ $(function() {
 
         // 禁用按钮
         isButtonEnabled = false;
-        $('#btnBackhome').linkbutton('disable'); // 禁用按钮（如果使用 jQuery EasyUI）
+        $('#btnBackhome').prop('disabled', true);
 
         // 设置2秒后重新启用按钮
         setTimeout(() => {
             isButtonEnabled = true;
-            $('#btnBackhome').linkbutton('enable'); // 启用按钮（如果使用 jQuery EasyUI）
+            $('#btnBackhome').prop('disabled', false);
         }, 2000);
 
-        if ($("#btnBackhome").linkbutton("options").text == txtBackShow[lang]) {
-            $('#btnBackhome').linkbutton({ text: txtBackHide[lang] });
+        if ($('#btnBackhome').text() == txtBackShow[lang]) {
+            $('#btnBackhome').text(txtBackHide[lang]);
             backhomeTrackEnabled = true;
-            var rows = $("#deviceListGrid").datagrid("getChecked");
+            var rows = DL.getChecked();
 
             for (var i = 0; i < rows.length; i++) {
                 map.showdevicemarker(rows[i].id, true);
                 drawDrivingMarkerWithLimit(rows[i].id, homePoint, backhomeTrackType); // 替换为限频调用
             }
         } else {
-            $('#btnBackhome').linkbutton({ text: txtBackShow[lang] });
+            $('#btnBackhome').text(txtBackShow[lang]);
             backhomeTrackEnabled = false;
         }
         map.drawdrivingmarkerShow(backhomeTrackEnabled);
@@ -532,10 +512,7 @@ $(function() {
 
 //mengqi
 function SaveStorage(){
-	var data = {//'btnBackhome.state': $("#btnBackhome").linkbutton("options").text,
-				'cbBackhome.state': $("#cbBackhome").combobox("getValue")
-				//'btnQuery.state': $("#btnQuery").linkbutton("options").text
-				};
+	var data = {'cbBackhome.state': $('#cbBackhome').val()};
 	
 	storage.inkwavemap = JSON.stringify(data);
 }
@@ -545,15 +522,12 @@ function LoadStorage(){
 	try
 	{
 		var dataObj = $.parseJSON(data);
-		//$('#btnBackhome').linkbutton({text:dataObj['btnBackhome.state']});
-		//$('#btnQuery').linkbutton({text:dataObj['btnQuery.state']});
-		$('#cbBackhome').combobox('select',dataObj['cbBackhome.state']);
-		
-		//alert("loadSuccess");
+		if (dataObj && dataObj['cbBackhome.state']) {
+			$('#cbBackhome').val(dataObj['cbBackhome.state']);
+		}
 	}
 	catch(ex)
 	{
-		//alert(ex);
 		null;
 	}
 }
@@ -631,18 +605,11 @@ function getLocationData(deviceId){
 }
 
 function trackBtnShow(){
-	if($("#btnQuery").linkbutton("options").text == txtTrackShow[lang]) {
-		$("#btnDrawStart").hide();
-		$("#btnDrawResume").hide();
-		$("#btnDrawPause").hide();
-		$("#btnDrawStop").hide();
+	if($('#btnQuery').text() == txtTrackShow[lang]) {
+		$('#dlpPlay').removeClass('on');
 	}else{
-		$("#btnDrawStart").show();
-		$("#btnDrawResume").show();
-		$("#btnDrawPause").show();
-		$("#btnDrawStop").show();
+		$('#dlpPlay').addClass('on');
 	}
-
 }
 
 function getDevice(deviceId) {
@@ -859,36 +826,13 @@ function syncToolbarState(ids) {
 }
 
 function getDeviceListValue(deviceId, colName) {
-    var datas = $("#deviceListGrid").datagrid('getRows');
-    for(var index in datas) {
-        var data = datas[index];
-        if(data.id == deviceId) {
-            for(var col in data) {
-                if(col == colName) {
-                    return data[col];
-                }
-            }
-        }
-    }
+    return DL.getValue(deviceId, colName);
 }
 
 function updateDeviceList(deviceId, newData) {
-    var datas = $("#deviceListGrid").datagrid('getRows');
-    for(var index in datas) {
-        var data = datas[index];
-        if(data.id == deviceId) {
-            $("#deviceListGrid").datagrid('updateRow', {
-                index: index,
-                row: newData
-            });
-        }
-    }
+    DL.updateRow(deviceId, newData);
 }
 
 function insertDeviceList(index, newData) {
-    $("#deviceListGrid").datagrid('insertRow',{
-        index: index,
-        row: newData
-    });
-	$("#deviceListGrid").datagrid('checkRow',index);
+    DL.insertRow(index, newData);
 }

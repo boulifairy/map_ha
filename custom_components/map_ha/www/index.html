@@ -16,18 +16,18 @@
     <link rel="stylesheet" type="text/css" href="easyui/themes/default/easyui.css">
     <link rel="stylesheet" type="text/css" href="easyui/themes/icon.css">
     
-    <script src="config.js?v=2026.12.25"></script>
-    <script src="js/utils.js?v=2026.12.25"></script>
-	<script src="js/language.js?v=2026.12.25"></script>
-    <script src="js/layui.js?v=2026.12.25"></script>
-    <link rel="stylesheet" href="css/laydate.css?v=2026.12.25">
+    <script src="config.js?v=2026.12.26"></script>
+    <script src="js/utils.js?v=2026.12.26"></script>
+	<script src="js/language.js?v=2026.12.26"></script>
     
-    <script src="js/dock.js?v=2026.12.25"></script>
+    <script src="js/dock.js?v=2026.12.26"></script>
     <link rel="stylesheet" href='css/dock.css'/>
     
-    <script src="js/map.js?v=2026.12.25"></script>
+    <script src="js/map.js?v=2026.12.26"></script>
     <link rel="stylesheet" href='css/map.css'/>
-    <script src="js/coordinateutil.js?v=2026.12.25"></script>
+    <link rel="stylesheet" href='css/panel.css?v=2026.12.26'/>
+    <script src="js/panel.js?v=2026.12.26"></script>
+    <script src="js/coordinateutil.js?v=2026.12.26"></script>
 	
 	<script type="text/javascript">
 		if (typeof GaodeMapjscode!=="undefined" && GaodeMapjscode!="") {
@@ -50,8 +50,8 @@
     <script src="https://webapi.amap.com/ui/1.0/main.js"></script>
 	
     
-    <script src="js/mapgaode.js?v=2026.12.25"></script>
-    <script src="js/mapbaidu.js?v=2026.12.25"></script>
+    <script src="js/mapgaode.js?v=2026.12.26"></script>
+    <script src="js/mapbaidu.js?v=2026.12.26"></script>
     
     <style type="text/css">
         #authTip {
@@ -74,86 +74,68 @@
 
 <body>
     <div id="authTip"></div>
-    <script src="index.js?v=2026.12.25"></script>
+    <script src="index.js?v=2026.12.26"></script>
     <script type="text/javascript">
     </script>
 
     <div id="mapContainer" class="mapContainer">
-        <div id="deviceListWin" class="easyui-window" title="设备列表"
-            style="width:344px;height:662px;left:10px;top:10px;"
-            data-options="iconCls:'icon-man',modal:false,minimizable:false,maximizable:false,closed:true">
-            <div class="dl-wrap">
-                <div class="dl-grid-box">
-                    <table id="deviceListGrid" class="easyui-datagrid" style="width:100%;height:396px;"
-                    data-options="selectOnCheck:false,checkOnSelect:false,rownumbers:false,singleSelect:true,fitColumns:true">
-                        <thead>
-                            <tr>
-                                <th data-options="field:'ck',checkbox:true,width:22"></th>
-                                <th data-options="field:'id',width:80,hidden:true">ID</th>
-                                <th data-options="field:'name',width:150">名称</th>
-                                <th data-options="field:'lon',width:30,hidden:true">lon</th>
-                                <th data-options="field:'lat',width:30,hidden:true">lat</th>
-                                <th data-options="field:'state',width:90">状态</th>
-                                <th data-options="field:'state_r',width:120,hidden:true">State_r</th>
-                            </tr>
-                        </thead>
-                    </table>
+        <div id="deviceListWin" class="dlp" style="display:none;">
+            <div class="dlp-head">
+                <span class="dlp-ttl">设备</span>
+                <span class="dlp-cnt" id="dlpCnt">0</span>
+                <button class="dlp-x" id="dlpClose" type="button" title="关闭">✕</button>
+            </div>
+            <div class="dlp-search">
+                <input id="dlpQ" type="text" placeholder="搜索设备">
+            </div>
+            <div class="dlp-list" id="dlpList"></div>
+
+            <div class="dlp-foot">
+                <div class="dlp-row dlp-row-tight">
+                    <button class="dlp-pill" id="trackRange" type="button">选择时间范围</button>
+                    <button class="dlp-sq" id="btnOpenTrack" type="button" title="在独立页面打开">↗</button>
                 </div>
-
-                <div class="dl-tools">
-                    <div class="dl-row">
-                        <a id="btnBackhome" href="#" class="easyui-linkbutton" data-options="iconCls:'icon-search'" style="flex:1"></a>
-                        <select id="cbBackhome" class="easyui-combobox" name="cbBackhome" style="width:76px;" data-options="valueField:'id', textField:'text',editable:false,panelHeight:'auto'">
-                        </select>
-                    </div>
-
-                    <div class="dl-row" style="position:relative;">
-                        <span class="dl-lbl">方式</span>
-                        <select id="cbTrackMode" class="dl-select">
-                            <option value="drive">驾车</option>
-                            <option value="bike">骑行</option>
-                            <option value="walk">步行</option>
-                        </select>
-                        <input id="trackRange" readonly class="dl-range" placeholder="选择时间范围">
-                        <div id="rangePop" class="dl-pop">
-                            <div class="dl-pop-quick">
-                                <button type="button" data-p="today">今天</button>
-                                <button type="button" data-p="yesterday">昨天</button>
-                                <button type="button" data-p="before">前天</button>
-                                <button type="button" data-p="before2">大前天</button>
-                                <button type="button" data-p="week">本周</button>
-                                <button type="button" data-p="lastweek">上周</button>
-                                <button type="button" data-p="month">本月</button>
-                                <button type="button" data-p="lastmonth">上月</button>
-                                <button type="button" data-p="year">本年</button>
-                                <button type="button" data-p="lastyear">上年</button>
-                            </div>
-                            <div class="dl-pop-dates">
-                                <input type="date" id="rpFrom">
-                                <span class="dl-lbl">至</span>
-                                <input type="date" id="rpTo">
-                            </div>
-                            <div class="dl-pop-actions">
-                                <button type="button" id="rpOk">确定</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="dl-row">
-                        <a id="btnQuery" href="#" class="easyui-linkbutton" data-options="iconCls:'icon-search'" style="flex:1"></a>
-                        <a id="btnOpenTrack" href="#" class="dl-mini">历史页</a>
-                    </div>
-
-                    <div class="dl-row dl-anim">
-                        <a id="btnDrawStart" href="#" class="easyui-linkbutton"></a>
-                        <a id="btnDrawPause" href="#" class="easyui-linkbutton"></a>
-                        <a id="btnDrawResume" href="#" class="easyui-linkbutton"></a>
-                        <a id="btnDrawStop" href="#" class="easyui-linkbutton"></a>
-                    </div>
-                    <div id="dlStatus" class="dl-status"></div>
+                <div class="dlp-seg" id="cbTrackMode" data-value="drive">
+                    <button type="button" data-v="drive" class="on">驾车</button>
+                    <button type="button" data-v="bike">骑行</button>
+                    <button type="button" data-v="walk">步行</button>
+                </div>
+                <button class="dlp-main" id="btnQuery" type="button">查看轨迹</button>
+                <div class="dlp-play" id="dlpPlay">
+                    <button class="dlp-sq" id="btnDrawStart" type="button" title="播放">▶</button>
+                    <button class="dlp-sq" id="btnDrawPause" type="button" title="暂停">❚❚</button>
+                    <button class="dlp-sq" id="btnDrawResume" type="button" title="继续">▶❚</button>
+                    <button class="dlp-sq" id="btnDrawStop" type="button" title="停止">■</button>
+                </div>
+                <div class="dlp-status" id="dlStatus"></div>
+                <div class="dlp-row dlp-row-tight dlp-row-bh">
+                    <button class="dlp-ghost" id="btnBackhome" type="button">显示回家路线</button>
+                    <select id="cbBackhome" class="dlp-sel"></select>
                 </div>
             </div>
-        </div>    </div>
+
+            <div id="rangePop" class="dlp-pop">
+                <div class="dl-pop-quick">
+                    <button type="button" data-p="today">今天</button>
+                    <button type="button" data-p="yesterday">昨天</button>
+                    <button type="button" data-p="before">前天</button>
+                    <button type="button" data-p="before2">大前天</button>
+                    <button type="button" data-p="week">本周</button>
+                    <button type="button" data-p="lastweek">上周</button>
+                    <button type="button" data-p="month">本月</button>
+                    <button type="button" data-p="lastmonth">上月</button>
+                    <button type="button" data-p="year">本年</button>
+                    <button type="button" data-p="lastyear">上年</button>
+                </div>
+                <div class="dl-pop-dates">
+                    <div class="dl-pop-line"><span>开始</span><input type="datetime-local" id="rpFrom"></div>
+                    <div class="dl-pop-line"><span>结束</span><input type="datetime-local" id="rpTo"></div>
+                </div>
+                <div class="dl-pop-actions">
+                    <button type="button" id="rpOk">确定</button>
+                </div>
+            </div>
+        </div>
     </div>
     <div id="dock">
         <img id="toolbar_zoomin" src="images/toolbar_zoomin_disable.png" width="32">

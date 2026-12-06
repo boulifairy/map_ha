@@ -1,0 +1,344 @@
+/* ===== 设备浮层（参照 HA 自带地图的卡片风格）===== */
+
+.dlp {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    width: 318px;
+    max-height: calc(100% - 24px);
+    z-index: 80;
+    display: flex;
+    flex-direction: column;
+    border-radius: 18px;
+    overflow: hidden;
+    background: rgba(28, 28, 33, .86);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    backdrop-filter: blur(22px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, .08);
+    box-shadow: 0 14px 38px rgba(0, 0, 0, .45);
+    color: #e9e9ef;
+    font: 13px/1.45 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    box-sizing: border-box;
+}
+
+.dlp * { box-sizing: border-box; }
+
+.dlp-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 14px 9px;
+    flex: 0 0 auto;
+}
+.dlp-ttl { font-size: 15px; font-weight: 600; letter-spacing: .3px; }
+.dlp-cnt {
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, .12);
+    opacity: .8;
+}
+.dlp-x {
+    margin-left: auto;
+    width: 26px;
+    height: 26px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    opacity: .55;
+    font-size: 13px;
+    cursor: pointer;
+}
+.dlp-x:hover { opacity: 1; background: rgba(255, 255, 255, .1); }
+
+.dlp-search { padding: 0 12px 8px; flex: 0 0 auto; }
+.dlp-search input {
+    width: 100%;
+    height: 32px;
+    padding: 0 11px;
+    border: none;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .07);
+    color: inherit;
+    font-size: 12.5px;
+    outline: none;
+}
+.dlp-search input::placeholder { color: rgba(255, 255, 255, .38); }
+.dlp-search input:focus { background: rgba(255, 255, 255, .12); }
+
+.dlp-list {
+    flex: 1 1 auto;
+    min-height: 96px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0 8px 6px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+.dlp-list::-webkit-scrollbar { width: 0; height: 0; }
+
+.dlp-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 8px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background .15s;
+}
+.dlp-item:hover { background: rgba(255, 255, 255, .06); }
+.dlp-item.sel {
+    background: rgba(86, 148, 255, .22);
+    box-shadow: inset 0 0 0 1px rgba(86, 148, 255, .45);
+}
+
+.dlp-chk {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, .3);
+    background: transparent;
+    color: transparent;
+    font-size: 10px;
+    line-height: 14px;
+    cursor: pointer;
+}
+.dlp-chk.on {
+    border-color: #5694ff;
+    background: #5694ff;
+    color: #fff;
+}
+
+.dlp-ava {
+    flex: 0 0 auto;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: #fff;
+    background: #5b8def;
+}
+
+.dlp-txt { flex: 1 1 auto; min-width: 0; }
+.dlp-nm {
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.dlp-st {
+    font-size: 11px;
+    opacity: .55;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dlp-foot {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 10px 12px 13px;
+    border-top: 1px solid rgba(255, 255, 255, .07);
+    background: rgba(255, 255, 255, .02);
+}
+.dlp-row { display: flex; align-items: center; gap: 7px; }
+
+.dlp-pill {
+    flex: 1 1 auto;
+    height: 34px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .08);
+    color: inherit;
+    font-size: 12.5px;
+    text-align: left;
+    cursor: pointer;
+}
+.dlp-pill:hover { background: rgba(255, 255, 255, .14); }
+
+.dlp-sq {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .08);
+    color: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+.dlp-sq:hover { background: rgba(255, 255, 255, .16); }
+
+.dlp-seg {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    padding: 3px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, .07);
+}
+.dlp-seg button {
+    height: 27px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font-size: 12.5px;
+    opacity: .6;
+    cursor: pointer;
+}
+.dlp-seg button.on {
+    background: #5694ff;
+    color: #fff;
+    opacity: 1;
+}
+
+.dlp-main {
+    height: 38px;
+    border: none;
+    border-radius: 11px;
+    background: #5694ff;
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.dlp-main:hover { background: #4a88f5; }
+.dlp-main.act { background: rgba(255, 255, 255, .12); }
+
+.dlp-play {
+    display: none;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+}
+.dlp-play.on { display: grid; }
+.dlp-play .dlp-sq { width: auto; }
+
+.dlp-status {
+    font-size: 11.5px;
+    line-height: 16px;
+    opacity: .62;
+    min-height: 16px;
+    word-break: break-all;
+}
+
+.dlp-row-bh { margin-top: 1px; }
+.dlp-ghost {
+    flex: 1 1 auto;
+    height: 30px;
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 9px;
+    background: transparent;
+    color: inherit;
+    font-size: 12px;
+    opacity: .85;
+    cursor: pointer;
+}
+.dlp-ghost:hover { background: rgba(255, 255, 255, .08); opacity: 1; }
+.dlp-sel {
+    flex: 0 0 auto;
+    width: 72px;
+    height: 30px;
+    border: none;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, .08);
+    color: inherit;
+    font-size: 12px;
+    padding: 0 6px;
+}
+
+/* 时间范围浮层：覆盖在设备列表上方，永远是完整可见的 */
+.dlp-pop {
+    display: none;
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 82px;
+    z-index: 6;
+    padding: 10px;
+    border-radius: 14px;
+    background: rgba(36, 36, 42, .98);
+    border: 1px solid rgba(255, 255, 255, .1);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .5);
+}
+.dl-pop-quick {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+}
+.dl-pop-quick button {
+    height: 29px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .07);
+    color: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+}
+.dl-pop-quick button:hover { background: rgba(86, 148, 255, .3); }
+.dl-pop-dates { margin-top: 8px; }
+.dl-pop-line { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.dl-pop-line span { flex: 0 0 auto; width: 26px; font-size: 11.5px; opacity: .6; }
+.dl-pop-line input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 32px;
+    padding: 0 8px;
+    border: none;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .08);
+    color: inherit;
+    font-size: 12.5px;
+    color-scheme: dark;
+}
+.dl-pop-actions { margin-top: 10px; }
+.dl-pop-actions button {
+    width: 100%;
+    height: 34px;
+    border: none;
+    border-radius: 9px;
+    background: #5694ff;
+    color: #fff;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+/* 浅色系统：换成浅色卡片 */
+@media (prefers-color-scheme: light) {
+    .dlp {
+        background: rgba(255, 255, 255, .88);
+        border-color: rgba(0, 0, 0, .07);
+        color: #1b1b1f;
+        box-shadow: 0 12px 34px rgba(0, 0, 0, .16);
+    }
+    .dlp-cnt { background: rgba(0, 0, 0, .07); }
+    .dlp-search input { background: rgba(0, 0, 0, .05); }
+    .dlp-search input::placeholder { color: rgba(0, 0, 0, .35); }
+    .dlp-search input:focus { background: rgba(0, 0, 0, .08); }
+    .dlp-item:hover { background: rgba(0, 0, 0, .05); }
+    .dlp-item.sel { background: rgba(86, 148, 255, .16); }
+    .dlp-chk { border-color: rgba(0, 0, 0, .22); }
+    .dlp-foot { background: rgba(0, 0, 0, .02); border-top-color: rgba(0, 0, 0, .06); }
+    .dlp-pill, .dlp-sq, .dlp-sel { background: rgba(0, 0, 0, .06); }
+    .dlp-pill:hover, .dlp-sq:hover { background: rgba(0, 0, 0, .1); }
+    .dlp-seg { background: rgba(0, 0, 0, .06); }
+    .dlp-main.act { background: rgba(0, 0, 0, .1); }
+    .dlp-ghost { border-color: rgba(0, 0, 0, .16); }
+    .dlp-ghost:hover { background: rgba(0, 0, 0, .05); }
+    .dlp-pop { background: #fff; border-color: rgba(0, 0, 0, .07); }
+    .dl-pop-quick button { background: rgba(0, 0, 0, .05); }
+    .dl-pop-line input { background: rgba(0, 0, 0, .05); color-scheme: light; }
+    .dlp-status { opacity: .55; }
+}

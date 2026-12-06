@@ -1,6 +1,7 @@
 html,
 body,
 .mapContainer {
+    position: relative;
     width: 100%;
     height: 100%;
     margin: 0px;
@@ -120,99 +121,3 @@ body,
     text-decoration: none;
 }
 
-/* ===== 设备列表浮窗：半透明浮层 + 内部不出滚动条 ===== */
-#deviceListWin {
-    border-radius: 14px !important;
-    border: 1px solid rgba(255, 255, 255, .55) !important;
-    background: rgba(255, 255, 255, .72) !important;
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
-    backdrop-filter: blur(16px) saturate(150%);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
-    overflow: hidden;
-}
-#deviceListWin .window-header {
-    border-radius: 14px 14px 0 0;
-    background: rgba(255, 255, 255, .38) !important;
-    border-bottom: 1px solid rgba(0, 0, 0, .06);
-    padding: 6px 10px;
-}
-#deviceListWin .window-body {
-    background: transparent !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-}
-.dl-wrap {
-    display: flex; flex-direction: column;
-    padding: 8px; box-sizing: border-box; gap: 8px;
-}
-.dl-grid-box { flex: 0 0 auto; height: 396px; overflow: hidden; }
-.dl-grid-box .datagrid-wrap { border-radius: 10px; overflow: hidden; border: 1px solid rgba(0,0,0,.07); }
-.dl-tools { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; }
-.dl-row { display: flex; align-items: center; gap: 6px; }
-.dl-lbl { font-size: 12px; color: #666; white-space: nowrap; }
-.dl-select, .dl-range {
-    height: 28px; border: 1px solid #dcdce2; border-radius: 8px;
-    background: rgba(255, 255, 255, .85); font-size: 12px; padding: 0 8px; color: #222;
-}
-.dl-select { width: 74px; }
-.dl-range { flex: 1 1 auto; min-width: 160px; cursor: pointer; }
-.dl-mini {
-    height: 28px; line-height: 26px; padding: 0 9px; font-size: 12px; color: #1a73e8;
-    text-decoration: none; border: 1px solid #cfe0ff; border-radius: 8px;
-    background: rgba(255, 255, 255, .7); white-space: nowrap;
-}
-.dl-anim { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-#deviceListWin .l-btn { border-radius: 8px !important; height: 28px; }
-#deviceListWin .l-btn-left, #deviceListWin .l-btn-text { line-height: 28px; font-size: 12px; }
-
-@media (prefers-color-scheme: dark) {
-    #deviceListWin {
-        background: rgba(26, 26, 32, .74) !important;
-        border: 1px solid rgba(255, 255, 255, .10) !important;
-    }
-    #deviceListWin .window-header { background: rgba(255, 255, 255, .05) !important; }
-    #deviceListWin .window-header .panel-title { color: #e8e8ea; }
-    .dl-lbl { color: #a8a8b0; }
-    .dl-select, .dl-range {
-        background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .15); color: #eee;
-    }
-    .dl-mini { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .15); color: #8ab4f8; }
-    .dl-grid-box .datagrid-wrap { border-color: rgba(255, 255, 255, .10); }
-}
-
-/* 时间范围浮层 */
-.dl-pop {
-    display: none;
-    position: absolute;
-    z-index: 60;
-    top: 34px; left: 34px;
-    width: 250px;
-    padding: 8px;
-    border-radius: 10px;
-    background: #fff;
-    border: 1px solid #e2e2e8;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, .18);
-}
-.dl-pop-quick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 8px; }
-.dl-pop-quick button {
-    font-size: 12px; height: 26px; padding: 0; border: 1px solid #dcdce2; border-radius: 6px;
-    background: #fafafa; cursor: pointer; color: #333;
-}
-.dl-pop-quick button:hover { background: #eef4ff; border-color: #1a73e8; color: #1a73e8; }
-.dl-pop-dates { display: flex; align-items: center; gap: 6px; }
-.dl-pop-dates input { flex: 1 1 auto; min-width: 0; height: 28px; border: 1px solid #dcdce2; border-radius: 6px; padding: 0 6px; font-size: 12px; }
-.dl-pop-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
-.dl-pop-actions button {
-    height: 28px; padding: 0 14px; font-size: 12px; border: none; border-radius: 6px;
-    background: #1a73e8; color: #fff; cursor: pointer;
-}
-.dl-status { font-size: 12px; color: #555; line-height: 18px; min-height: 18px; word-break: break-all; }
-
-@media (prefers-color-scheme: dark) {
-    .dl-pop { background: #23232b; border-color: #3a3a44; }
-    .dl-pop-quick button { background: #2d2d36; border-color: #3f3f4a; color: #ddd; }
-    .dl-pop-dates input { background: #2d2d36; border-color: #3f3f4a; color: #eee; }
-    .dl-status { color: #b6b6be; }
-}
