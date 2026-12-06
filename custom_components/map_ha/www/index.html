@@ -16,18 +16,18 @@
     <link rel="stylesheet" type="text/css" href="easyui/themes/default/easyui.css">
     <link rel="stylesheet" type="text/css" href="easyui/themes/icon.css">
     
-    <script src="config.js?v=2026.12.26"></script>
-    <script src="js/utils.js?v=2026.12.26"></script>
-	<script src="js/language.js?v=2026.12.26"></script>
+    <script src="config.js?v=1.0.0"></script>
+    <script src="js/utils.js?v=1.0.0"></script>
+	<script src="js/language.js?v=1.0.0"></script>
     
-    <script src="js/dock.js?v=2026.12.26"></script>
+    <script src="js/dock.js?v=1.0.0"></script>
     <link rel="stylesheet" href='css/dock.css'/>
     
-    <script src="js/map.js?v=2026.12.26"></script>
+    <script src="js/map.js?v=1.0.0"></script>
     <link rel="stylesheet" href='css/map.css'/>
-    <link rel="stylesheet" href='css/panel.css?v=2026.12.26'/>
-    <script src="js/panel.js?v=2026.12.26"></script>
-    <script src="js/coordinateutil.js?v=2026.12.26"></script>
+    <link rel="stylesheet" href='css/panel.css?v=1.0.0'/>
+    <script src="js/panel.js?v=1.0.0"></script>
+    <script src="js/coordinateutil.js?v=1.0.0"></script>
 	
 	<script type="text/javascript">
 		if (typeof GaodeMapjscode!=="undefined" && GaodeMapjscode!="") {
@@ -50,8 +50,8 @@
     <script src="https://webapi.amap.com/ui/1.0/main.js"></script>
 	
     
-    <script src="js/mapgaode.js?v=2026.12.26"></script>
-    <script src="js/mapbaidu.js?v=2026.12.26"></script>
+    <script src="js/mapgaode.js?v=1.0.0"></script>
+    <script src="js/mapbaidu.js?v=1.0.0"></script>
     
     <style type="text/css">
         #authTip {
@@ -74,7 +74,22 @@
 
 <body>
     <div id="authTip"></div>
-    <script src="index.js?v=2026.12.26"></script>
+    <script>
+    // 任何脚本异常都摆到脸上，不再出现"一片黑但不知道哪里错"
+    window.__mapHaErrs = [];
+    window.addEventListener('error', function (e) {
+        var msg = (e && e.message) ? e.message : 'unknown error';
+        var loc = (e && e.filename) ? String(e.filename).split('/').pop() + ':' + e.lineno : '';
+        window.__mapHaErrs.push(msg + ' @' + loc);
+        var tip = document.getElementById('authTip');
+        if (tip) {
+            tip.style.display = 'block';
+            tip.textContent = '页面脚本出错：' + msg + '（' + loc + '）';
+        }
+        if (window.console) { console.error('map_ha error', e); }
+    });
+    </script>
+    <script src="index.js?v=1.0.0"></script>
     <script type="text/javascript">
     </script>
 
@@ -83,6 +98,7 @@
             <div class="dlp-head">
                 <span class="dlp-ttl">设备</span>
                 <span class="dlp-cnt" id="dlpCnt">0</span>
+                <span class="dlp-ver">v1.0.0</span>
                 <button class="dlp-x" id="dlpClose" type="button" title="关闭">✕</button>
             </div>
             <div class="dlp-search">

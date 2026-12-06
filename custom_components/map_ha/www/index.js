@@ -369,6 +369,19 @@ $(function() {
         }
     }
 
+    // 看门狗：6 秒后地图还没建起来，就把原因直接写到提示条上
+    setTimeout(function () {
+        var ok = false;
+        try { ok = !!(map && map.map); } catch (e) { ok = false; }
+        if (ok) { return; }
+        var errs = (window.__mapHaErrs || []).join(' ｜ ');
+        showAuthTip('地图没有初始化成功：' +
+            (typeof AMap === 'undefined'
+                ? '高德 JS API 未加载（检查 webapi.amap.com 是否能访问、gaodekey 是否有值）'
+                : '高德 SDK 已加载但地图对象创建失败') +
+            (errs ? '；脚本错误：' + errs : '；没有捕获到脚本错误，可能卡在网络请求'));
+    }, 6000);
+
     $("#toolbar_zoomin").click(function() {
         map.zoomin();
         syncToolbarState(['zoomin', 'zoomout']);
