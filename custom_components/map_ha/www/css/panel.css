@@ -2,22 +2,28 @@
  * 设备浮层（卡片）样式 —— 参照 HA 自带地图的那种半透明卡片
  *
  * 结构（对应 index.html 里的 #deviceListWin）：
- *   .dlp                 卡片外壳：绝对定位在左下角，固定 318px 宽，圆角 + 毛玻璃
- *   .dlp-head            标题行：标题 / 设备数 / 版本号 / 关闭按钮
+ *   .dlp                 卡片外壳：绝对定位左上角，默认 318×600，右下角可拖动改尺寸
+ *   .dlp-head            标题行：标题 / 条数 / 版本号 / 关闭按钮
+ *   .dlp-tabs            分类页签（全部 / 人员 / 设备 / 区域）+ 全选按钮
  *   .dlp-search          搜索框
- *   .dlp-list            设备列表（滚动区，滚动条隐藏）
- *     .dlp-item          一行设备：勾选圆点 + 头像 + 名称/状态
+ *   .dlp-list            名单滚动区（滚动条隐藏）
+ *     .dlp-grp           分组小标题（只在「全部」页签下出现）
+ *     .dlp-item          一行：勾选圆点 + 头像 + 名称/状态
  *       .dlp-chk         勾选圆点（控制是否在地图上显示）
- *       .dlp-ava         圆形头像，颜色由 panel.js 按设备 id 算
- *   .dlp-foot            底部操作区：方式分段 / 主按钮 / 播放控制 / 状态文字
- *     .dlp-seg           驾车·骑行·步行 三段切换（选中的加 .on）
- *     .dlp-main          主按钮（显示轨迹），点过后加 .act 变成灰色“隐藏”
- *     .dlp-play          四个播放控制按钮，容器加 .on 才显示
- *     .dlp-status        状态/统计文字
+ *       .dlp-chk-sp      没有勾选框的行（区域）用的等宽占位
+ *       .dlp-ava         圆形头像，颜色由 panel.js 按 id 算
+ *   .dlp-foot            底部操作区，里面分成两个 .dlp-mod 模块
+ *     .dlp-mod           带边框的功能模块（轨迹查询 / 回家路线）
+ *       .dlp-rng-a/b     时间范围按钮里的两行文字（开始 / 结束）
+ *       .dlp-sel-mode    轨迹方式下拉（驾车 / 骑行 / 步行）
+ *       .dlp-main        主按钮（显示轨迹），点过后加 .act 变成灰色“隐藏”
+ *       .dlp-play        四个播放控制按钮，容器加 .on 才显示
+ *       .dlp-status      状态/统计文字
  *   .dlp-pop             时间范围浮层，绝对定位覆盖列表区，不会被裁切
+ *   .dlp-grip            右下角拖拽柄（改宽高，尺寸存 localStorage）
  *
- * 尺寸约束：.dlp 用 max-height: calc(100% - 24px)，列表自己滚动，整卡不出现滚动条；
- * 滚动条用 scrollbar-width:none 与 ::-webkit-scrollbar{width:0} 隐藏，滚轮仍然可用。
+ * 尺寸约束：默认高度 600px、max-height 留出 76px 给高德比例尺和底部工具条；
+ * 列表自己滚动，整卡不出现滚动条；拖动柄写入的尺寸受视口限制（见 panel.js initResizer）。
  * 主题：暗色为默认，文件末尾 @media (prefers-color-scheme: light) 整套覆盖成浅色。
  * ========================================================================== */
 
@@ -28,7 +34,8 @@
     left: 12px;
     top: 12px;
     width: 318px;
-    max-height: calc(100% - 24px);
+    height: 600px;                  /* 默认高度；右下角拖动柄可改，改完存 localStorage */
+    max-height: calc(100% - 76px);  /* 底部留出 76px，给高德比例尺和工具条让位 */
     z-index: 80;
     display: flex;
     flex-direction: column;
@@ -81,6 +88,48 @@
 }
 .dlp-x:hover { opacity: 1; background: rgba(255, 255, 255, .1); }
 
+/* ===== 分类页签（全部 / 人员 / 设备 / 区域 + 全选） ===== */
+.dlp-tabs {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 12px 8px;
+}
+.dlp-tabs > button[data-cat] {
+    flex: 1 1 0;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .06);
+    color: inherit;
+    font-size: 12px;
+    opacity: .62;
+    cursor: pointer;
+}
+.dlp-tabs > button[data-cat]:hover { background: rgba(255, 255, 255, .12); opacity: .9; }
+.dlp-tabs > button[data-cat].on {
+    background: rgba(86, 148, 255, .3);
+    color: #cfe0ff;
+    opacity: 1;
+}
+/* 全选按钮：独立放在页签右边，宽度按文字自适应 */
+.dlp-tabs > button.dlp-all {
+    flex: 0 0 auto;
+    margin-left: 2px;
+    height: 26px;
+    padding: 0 8px;
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font-size: 11.5px;
+    opacity: .8;
+    cursor: pointer;
+}
+.dlp-tabs > button.dlp-all:hover { background: rgba(255, 255, 255, .1); opacity: 1; }
+
 /* ===== 搜索框 ===== */
 .dlp-search { padding: 0 12px 8px; flex: 0 0 auto; }
 .dlp-search input {
@@ -100,7 +149,7 @@
 /* ===== 设备列表（滚动区，滚动条隐藏）===== */
 .dlp-list {
     flex: 1 1 auto;
-    min-height: 96px;
+    min-height: 88px;
     overflow-y: auto;
     overflow-x: hidden;
     padding: 0 8px 6px;
@@ -108,6 +157,26 @@
     -ms-overflow-style: none;
 }
 .dlp-list::-webkit-scrollbar { width: 0; height: 0; }
+
+/* 分组小标题：只有「全部」页签下才出现，标出人员 / 设备 / 区域 */
+.dlp-grp {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 8px 3px;
+    font-size: 11px;
+    opacity: .45;
+    letter-spacing: .4px;
+}
+.dlp-grp > span {
+    padding: 0 5px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, .1);
+    font-size: 10px;
+}
+
+/* 有些行不需要勾选圆点（区域就是地图上的围栏，点了只居中），用等宽占位保持对齐 */
+.dlp-chk-sp { flex: 0 0 auto; width: 18px; height: 18px; }
 
 /* ===== 单行设备：勾选圆点 + 头像 + 名称/状态 ===== */
 .dlp-item {
@@ -178,27 +247,59 @@
     flex: 0 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 8px;
     padding: 10px 12px 13px;
     border-top: 1px solid rgba(255, 255, 255, .07);
     background: rgba(255, 255, 255, .02);
 }
 .dlp-row { display: flex; align-items: center; gap: 7px; }
 
+/* 功能模块：一圈淡边框把「轨迹查询」「回家路线」分成两个区块 */
+.dlp-mod {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 8px 9px 9px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 13px;
+    background: rgba(255, 255, 255, .03);
+}
+.dlp-mod-ttl {
+    font-size: 11px;
+    opacity: .5;
+    letter-spacing: .5px;
+    margin: -1px 0 -1px;
+}
+
 .dlp-pill {
     flex: 1 1 auto;
-    height: 34px;
-    padding: 0 12px;
+    min-width: 0;
+    height: 36px;
+    padding: 2px 10px;
     border: none;
     border-radius: 10px;
     background: rgba(255, 255, 255, .08);
     color: inherit;
     font-size: 12.5px;
     text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
     cursor: pointer;
 }
+/* 时间范围按钮里的两行：上=开始，下=结束（见 index.js __setTrackRange） */
+.dlp-rng-a,
+.dlp-rng-b {
+    display: block;
+    font-size: 11.5px;
+    line-height: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.dlp-rng-b { opacity: .6; }
 .dlp-pill:hover { background: rgba(255, 255, 255, .14); }
 
+/* 方形图标按钮（独立页面打开 / 播放控制）：svg 与文字都用 currentColor 上色 */
 .dlp-sq {
     flex: 0 0 auto;
     width: 34px;
@@ -210,33 +311,15 @@
     color: inherit;
     font-size: 11px;
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 .dlp-sq:hover { background: rgba(255, 255, 255, .16); }
+.dlp-sq svg { pointer-events: none; }
 
-/* 方式切换：驾车 / 骑行 / 步行（三列等宽，选中的那一格加 .on） */
-.dlp-seg {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 2px;
-    padding: 3px;
-    border-radius: 11px;
-    background: rgba(255, 255, 255, .07);
-}
-.dlp-seg button {
-    height: 27px;
-    border: none;
-    border-radius: 8px;
-    background: transparent;
-    color: inherit;
-    font-size: 12.5px;
-    opacity: .6;
-    cursor: pointer;
-}
-.dlp-seg button.on {
-    background: #5694ff;
-    color: #fff;
-    opacity: 1;
-}
+/* 轨迹方式下拉：占最右边一小段，不再占一整行 */
+.dlp-sel-mode { width: 72px; height: 36px; }
 
 /* 主按钮：显示轨迹；查询中或已显示时加 .act 变成灰色 */
 .dlp-main {
@@ -293,6 +376,22 @@
     font-size: 12px;
     padding: 0 6px;
 }
+
+/* ===== 右下角拖拽柄：改宽高，样式是三道斜线，鼠标悬停变亮 ===== */
+.dlp-grip {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 16px;
+    height: 16px;
+    z-index: 9;
+    cursor: nwse-resize;
+    opacity: .35;
+    background:
+        linear-gradient(135deg, transparent 0 46%, currentColor 46% 54%, transparent 54%) right 2px bottom 2px / 10px 10px no-repeat,
+        linear-gradient(135deg, transparent 0 46%, currentColor 46% 54%, transparent 54%) right 2px bottom 7px / 5px 5px no-repeat;
+}
+.dlp-grip:hover { opacity: .8; }
 
 /* 时间范围浮层：覆盖在设备列表上方，永远是完整可见的 */
 .dlp-pop {
@@ -370,8 +469,11 @@
 .dlp-foot { background: rgba(0, 0, 0, .02); border-top-color: rgba(0, 0, 0, .06); }
     .dlp-pill, .dlp-sq, .dlp-sel { background: rgba(0, 0, 0, .06); }
     .dlp-pill:hover, .dlp-sq:hover { background: rgba(0, 0, 0, .1); }
-    /* 方式切换：驾车 / 骑行 / 步行（三列等宽，选中的那一格加 .on） */
-.dlp-seg { background: rgba(0, 0, 0, .06); }
+    .dlp-tabs > button[data-cat] { background: rgba(0, 0, 0, .05); }
+    .dlp-tabs > button[data-cat].on { background: rgba(86, 148, 255, .2); color: #1c4fa8; }
+    .dlp-tabs > button.dlp-all { border-color: rgba(0, 0, 0, .16); }
+    .dlp-grp > span { background: rgba(0, 0, 0, .08); }
+    .dlp-mod { border-color: rgba(0, 0, 0, .1); background: rgba(0, 0, 0, .02); }
     .dlp-main.act { background: rgba(0, 0, 0, .1); }
     .dlp-ghost { border-color: rgba(0, 0, 0, .16); }
     .dlp-ghost:hover { background: rgba(0, 0, 0, .05); }

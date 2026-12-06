@@ -20,7 +20,7 @@
  *          遇到白屏先看这一行，再看页面顶部红条（#authTip）里的具体原因。
  */
 
-var MAPHA_VERSION = '1.0.7';
+var MAPHA_VERSION = '1.0.8';
 
 var map = new Map();
 var homePoint = null;
@@ -168,14 +168,14 @@ $(function() {
 	 * keepTime=false 把范围拉回整天（快捷按钮「今天/昨天」用）
 	 */
 	function __setTrackRange(from, to, keepTime) {
-		if (keepTime) {
-			window.trackRangeFrom = new Date(from);
-			window.trackRangeTo = new Date(to);
-		} else {
-			window.trackRangeFrom = __dayStart(from);
-			window.trackRangeTo = __dayEnd(to);
-		}
-		$('#trackRange').text(__fmtDT(window.trackRangeFrom) + '  →  ' + __fmtDT(window.trackRangeTo));
+		window.trackRangeFrom = keepTime ? new Date(from) : __dayStart(from);
+		window.trackRangeTo = keepTime ? new Date(to) : __dayEnd(to);
+		// 卡片上的范围文字分两行写：第一行开始、第二行结束，同一天时第二行只写时间。
+		// 这样一行装得下完整时分，又不会把按钮撑得很宽。
+		var a = __fmtDT(window.trackRangeFrom), b = __fmtDT(window.trackRangeTo);
+		var sameDay = a.slice(0, 5) === b.slice(0, 5);
+		$('#trackRange').html('<span class="dlp-rng-a">' + a + '</span>' +
+			'<span class="dlp-rng-b">→ ' + (sameDay ? b.slice(6) : b) + '</span>');
 	}
 	/** 格式化成「MM-DD HH:mm」，给卡片上的范围文字用 */
 	function __fmtDT(d) {
@@ -225,15 +225,12 @@ $(function() {
 	});
 	$('#rpOk').on('click', __applyPopRange);
 	$(document).on('click', function () { $('#rangePop').hide(); });
-	// 轨迹方式：驾车/骑行/步行（历史点本身没有交通方式，这里决定轨迹的颜色、图标和回放速度）
-	// 分段按钮 #cbTrackMode 用事件委托，选中的那个加 .on；正在看图时切方式会自动重查并重画
+	// 轨迹方式：驾车/骑行/步行（下拉框，选完立即生效）
+	// 历史点本身没有交通方式，这里只决定轨迹的颜色、图标和回放速度
 	window.trackMode = 'drive';
-	$('#cbTrackMode').on('click', 'button', function () {
-		var v = $(this).attr('data-v') || 'drive';
-		if ($('#cbTrackMode').attr('data-value') === v) { return; }
+	$('#cbTrackMode').on('change', function () {
+		var v = $(this).val() || 'drive';
 		$('#cbTrackMode').attr('data-value', v);
-		$('#cbTrackMode button').removeClass('on');
-		$(this).addClass('on');
 		window.trackMode = v;
 		// 正在看轨迹时切方式，直接按新方式重画一次
 		if ($('#btnQuery').text() == txtTrackHide[lang]) {
@@ -346,6 +343,15 @@ $(function() {
 		},
 		onToggle: function (rowData, checked) {
 			try {
+				// 人员：走 extraLayer，不参与聚合
+				if (rowData.cat === 'person') {
+					if (!isFinite(rowData.lon) || !isFinite(rowData.lat)) { return; }
+					map.drawextramarker(rowData.id, rowData.name, { 'lon': rowData.lon, 'lat': rowData.lat });
+					map.showextramarker(rowData.id, checked);
+					return;
+				}
+				// 区域：地图上本来就是围栏，没有显隐一说
+				if (rowData.cat === 'zone') { return; }
 				map.showdevicemarker(rowData.id, checked);
 			} catch (e) { console.warn("切换设备显示失败", e); }
 		}
@@ -508,9 +514,15 @@ $(function() {
 				return;
 			}
 			{
+				// 人员行用它绑定的 source 设备；区域没有轨迹，直接提示
+				var devId = __trackEntity(rows);
+				if (!devId) {
+					showAuthTip("区域没有历史轨迹，请在「人员 / 设备」里选一个再查。");
+					return;
+				}
 				$('#btnQuery').text(txtTrackHide[lang]).addClass('act');
 				$('#dlStatus').text('查询中…');
-				var arr = getLocationData(rows["id"]);
+				var arr = getLocationData(devId);
 				window.__mapHaTrackInfo = null;
 				map.query(arr,true);
 				trackBtnShow();
@@ -541,11 +553,13 @@ $(function() {
     });
 	let isButtonEnabled = true; // 标志变量，记录按钮是否可点击
 
-	// 打开独立的历史轨迹页（备用视图）
+	// 打开独立的历史轨迹页（整屏看长途轨迹，与面板里的浮层互不影响）
 	$('#btnOpenTrack').bind('click', function () {
 		var row = DL.getSelected();
+		var ent = row && row.id ? (row.id.indexOf(".") > 0 ? row.id : 'device_tracker.' + row.id) : '';
+		if (row && row.id.indexOf("zone.") === 0) { ent = ''; }
 		var url = 'track.html?v=' + Date.now();
-		if (row && row.id) { url += '&entity=device_tracker.' + row.id; }
+		if (ent) { url += '&entity=' + encodeURIComponent(ent); }
 		window.open(url, '_blank');
 	});
 
@@ -637,6 +651,19 @@ function LoadStorage(){
 	{
 		null;
 	}
+}
+
+/**
+ * 把列表里选中的一行换算成「能查历史的 device_tracker id」。
+ * 设备行直接就是 id；人员行用它绑定的 source 设备；区域没有历史，返回 null。
+ */
+function __trackEntity(row) {
+	if (!row || !row.id) { return null; }
+	if (row.id.indexOf("person.") === 0) {
+		return String(row.tracker || "").replace("device_tracker.", "") || null;
+	}
+	if (row.id.indexOf("zone.") === 0) { return null; }
+	return row.id;
 }
 
 /**
@@ -863,6 +890,14 @@ $(document).on("mapInitFinished", function() {
             var idlistRaw = (DeviceTrackerIDList || "").replaceAll("device_tracker.", "").trim();
             var idlist = idlistRaw === "" ? [] : idlistRaw.split(",");
             var matched = 0;
+
+            // 先按 entity_id 建一张表：人员没有坐标时可以回退到它的 source tracker 查
+            var byId = {};
+            for (var bi in data) {
+                if (data[bi] && data[bi].entity_id) { byId[data[bi].entity_id] = data[bi]; }
+            }
+
+            // 第一类：设备（device_tracker.*），只显示配置里勾选的；未配置时显示全部
             for (var index in data) {
                 var item = data[index];
                 if (!item || !item.entity_id) {
@@ -874,7 +909,6 @@ $(document).on("mapInitFinished", function() {
 
 				var deviceId = item.entity_id.replace("device_tracker.", "");
 
-                // 只显示配置里勾选的设备；未配置时显示全部
                 if (idlist.length > 0 && idlist.indexOf(deviceId) == -1)
                     continue;
 
@@ -889,10 +923,55 @@ $(document).on("mapInitFinished", function() {
                 insertDeviceList(0, {
                     //checked: true,
                     id: deviceId,
+                    cat: 'device',
                     name: 'loading...',
                     state: '---'
                 });
                 getDevice(deviceId);
+            }
+
+            // 第二类：人员（person.*）：自己带坐标就用，否则回退到它绑定的 source 设备
+            for (var pi in data) {
+                var p = data[pi];
+                if (!p || !p.entity_id || p.entity_id.indexOf("person.") !== 0) { continue; }
+                var pa = p.attributes || {};
+                var plon = pa.longitude, plat = pa.latitude;
+                if (!isFinite(plon) || !isFinite(plat)) {
+                    var srcDev = byId[pa.source];
+                    if (srcDev && srcDev.attributes &&
+                        isFinite(srcDev.attributes.longitude) && isFinite(srcDev.attributes.latitude)) {
+                        plon = srcDev.attributes.longitude;
+                        plat = srcDev.attributes.latitude;
+                    }
+                }
+                if (!isFinite(plon) || !isFinite(plat)) { continue; }
+                insertDeviceList(0, {
+                    id: p.entity_id,
+                    cat: 'person',
+                    name: pa.friendly_name || p.entity_id.replace("person.", ""),
+                    state: p.state || '---',
+                    tracker: pa.source || '',
+                    lon: plon,
+                    lat: plat
+                });
+            }
+
+            // 第三类：区域（zone.*）。地图上已经有围栏（js/mapgaode.js 的 homerangeLayerArr），
+            // 这里只在列表里列出来，点一下把地图居中过去，所以没有勾选框。
+            for (var zi in data) {
+                var z = data[zi];
+                if (!z || !z.entity_id || z.entity_id.indexOf("zone.") !== 0) { continue; }
+                var za = z.attributes || {};
+                if (!isFinite(za.longitude) || !isFinite(za.latitude)) { continue; }
+                insertDeviceList(0, {
+                    id: z.entity_id,
+                    cat: 'zone',
+                    chk: false,
+                    name: za.friendly_name || z.entity_id.replace("zone.", ""),
+                    state: za.radius ? ('半径 ' + za.radius + ' 米') : '区域',
+                    lon: za.longitude,
+                    lat: za.latitude
+                });
             }
             if (matched === 0) {
                 if (idlist.length > 0) {

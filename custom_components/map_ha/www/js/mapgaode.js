@@ -11,6 +11,7 @@
  *     trafficLayer         实时路况瓦片图层
  *     homerangeLayerArr    所有 zone 的地理围栏（Circle），homepointLayerArr 是对应的标签
  *     devicesLayer         { 设备id: SimpleMarker }，一台设备一个点
+ *     extraLayer           { 'person.xxx': SimpleMarker }，人员点位（不参与聚合）
  *     devicesDrivingLayer  { 设备id: AMap.Driving/Riding/Walking }，回家路线
  *     markerClusterer      点位聚合（gridSize 20，点密集时自动合并）
  *     trackPlaybackLayer   轨迹回放用的移动点，DrawlineArr 是回放路径
@@ -25,6 +26,7 @@ function MapGaode() {
     this.homepointLayer = null;
 	this.homepointLayerArr = new Array();
     this.devicesLayer = {};
+    this.extraLayer = {};      // 人员点位：{ 'person.xxx': SimpleMarker }，不参与聚合
     this.devicesDrivingLayer = {};
     this.markerClusterer = null;
     this.homeWindow = null;
@@ -72,7 +74,8 @@ MapGaode.prototype = {
                 }
             });
             
-			that.map.addControl(new AMap.Scale());
+			// 比例尺放右下角：左下角被设备浮层占着，放左边会跟浮层底部按钮叠在一起
+			that.map.addControl(new AMap.Scale({ position: 'RB' }));
 			that.map.addControl(new AMap.MapType());
 			
             //交通
@@ -501,6 +504,38 @@ MapGaode.prototype = {
         }
     },
     
+    /* ===== 人员点位（person.*）=====
+       人员和设备分开存：人员不参与聚合、不参与回家路线，只是地图上的一个点。
+       key 用完整实体名（person.xxx），避免和设备 id 撞车。 */
+    /** 画（或移动）一个人；person 实体没有坐标时 index.js 已回退到它的 source tracker */
+    drawextramarker: function(key, labelName, coordinate) {
+        var that = this;
+        if (!this.extraLayer) { this.extraLayer = {}; }
+        var cCoordinate = this.getCustomCoordinate(coordinate);
+        if (this.extraLayer[key]) {
+            this.extraLayer[key].setPosition([cCoordinate.lon, cCoordinate.lat]);
+            return;
+        }
+        this.extraLayer[key] = new AMap.SimpleMarker({
+            map: this.map,
+            iconLabel: labelName,
+            iconTheme: 'fresh',
+            iconStyle: 'orange',
+            position: [cCoordinate.lon, cCoordinate.lat]
+        });
+        this.extraLayer[key].visible = true;
+        this.extraLayer[key].on('click', (function() {
+            this.fireEvent('hass-more-info', { entityId: key });
+        }).bind(that));
+    },
+
+    /** 显示/隐藏一个人（列表里点它的勾选圆点时调用） */
+    showextramarker: function(key, flag) {
+        var m = this.extraLayer ? this.extraLayer[key] : null;
+        if (!m) { return; }
+        if (flag) { m.show(); m.visible = true; } else { m.hide(); m.visible = false; }
+    },
+
     drawdrivingmarker: function(deviceid, coordinate, tracktype) {
         var that = this;
         if(null == this.devicesLayer[deviceid]) {
