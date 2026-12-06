@@ -186,8 +186,11 @@ MapGaode.prototype = {
 	 * 处理要点：
 	 *   1. 先清掉上一次的折线/移动点/聚合点，避免多层叠加
 	 *   2. WGS84 → GCJ02 转换后再画
-	 *   3. 按时间间隔断开分段：相邻两点超过 GAP_MS 就分成新的一段，
-	 *      否则设备离线半天后会有一条直线「瞬移」穿过地图
+	 *   3. 按时间间隔断开分段：相邻两点的间隔超过「自适应阈值」就分成新的一段，
+	 *      否则设备离线半天后会有一条直线「瞬移」穿过地图。
+	 *      阈值不是写死的 10 分钟，而是看这台设备自己的上报节奏（见 __gapThreshold）：
+	 *      每 30 分钟才上报一次的车机，如果按 10 分钟断，每段就只剩一个点，一个点画不出线，
+	 *      最后地图上只有一堆点没有蓝线——这正是「有的设备有线、有的只有点」的原因。
 	 *   4. 单点的段补一个圆点，否则地图上什么都看不到
 	 *   5. 统计结果写进 window.__mapHaTrackInfo = { rows, points, segs, dist }，
 	 *      面板用它回显「坐标点 N 个，分 M 段，里程约 X km」
@@ -276,8 +279,22 @@ MapGaode.prototype = {
 
 
 
-			// 绘制轨迹：按时间间隔断开，避免设备离线半天后被一条直线“瞬移”连过去
-			var GAP_MS = 10 * 60 * 1000;
+			// 绘制轨迹：按时间间隔断开，避免设备离线半天后被一条直线“瞬移”连过去。
+			// 阈值按这台设备自己的上报节奏算，见下面的 __gapThreshold。
+			var __gapThreshold = function (list) {
+				var gaps = [];
+				for (var i = 1; i < list.length; i++) {
+					var a = list[i - 1].ts, b = list[i].ts;
+					if (a && b && b > a) { gaps.push(b - a); }
+				}
+				// 没有任何有效时间戳时退回保守的 10 分钟
+				if (!gaps.length) { return 10 * 60 * 1000; }
+				gaps.sort(function (x, y) { return x - y; });
+				var med = gaps[Math.floor(gaps.length / 2)];   // 中位数间隔
+				// 阈值 = 中位数 × 3（留出漏报容忍度），下限 10 分钟、上限 6 小时
+				return Math.max(10 * 60 * 1000, Math.min(med * 3, 6 * 3600 * 1000));
+			};
+			var GAP_MS = __gapThreshold(cCoordinate);
 			var segs = [], cur = [{ p: [cCoordinate[0].longitude, cCoordinate[0].latitude], ts: cCoordinate[0].ts }];
 			$.each(cCoordinate, function (i, n) {
 				if (i === 0) { return; }
