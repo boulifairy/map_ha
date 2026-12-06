@@ -9,6 +9,22 @@ var authToken = null;
 var newTokens = null;
 var newToken = null;
 
+function mapHasSatellite() {
+    // 卫星图是独立瓦片图层，套上 'amap://styles/dark' 会被涂成灰片
+    try {
+        var m = map && map.map;
+        if (!m || !m.getLayers) { return false; }
+        var layers = m.getLayers() || [];
+        for (var i = 0; i < layers.length; i++) {
+            var cn = layers[i] && layers[i].CLASS_NAME ? layers[i].CLASS_NAME : '';
+            if (/Satellite/i.test(cn)) { return true; }
+        }
+    } catch (e) {
+        console.warn("mapHasSatellite failed:", e);
+    }
+    return false;
+}
+
 function applyTheme(isDarkMode) {
     if (!map) {
         console.warn("applyTheme: map object is not ready yet.");
@@ -17,7 +33,7 @@ function applyTheme(isDarkMode) {
 
     // 主题只是锦上添花，任何异常都不能阻断后面加载设备
     try {
-        if (isDarkMode) {
+        if (isDarkMode && !mapHasSatellite()) {
             map.setMapStyle('amap://styles/dark');
         } else {
             map.setMapStyle('amap://styles/normal');
@@ -75,63 +91,83 @@ $(function() {
 	$('#btnDrawResume').linkbutton({text:txtDrawResume[lang]});
 	$('#btnDrawStop').linkbutton({text:txtDrawStop[lang]});
 		
-	// 默认查询最近 24 小时：原来的“今天 00:00–23:59”在早上查等于没数据
-	var __nowT = new Date();
-	var __fromT = new Date(__nowT.getTime() - 24 * 3600 * 1000);
+	// 时间范围：默认最近 24 小时，控件用 laydate（双月日历 + 快捷范围）
 	var __p2 = function (n) { return n < 10 ? '0' + n : '' + n; };
-	var __fmt = function (d) {
-		return d.getFullYear() + '-' + __p2(d.getMonth() + 1) + '-' + __p2(d.getDate()) + ' ' +
-			__p2(d.getHours()) + ':' + __p2(d.getMinutes());
+	var __fmtD = function (d) {
+		return d.getFullYear() + '-' + __p2(d.getMonth() + 1) + '-' + __p2(d.getDate());
 	};
-	$('#queryTimeFrom').datetimebox('setValue', __fmt(__fromT));
-	$('#queryTimeTo').datetimebox('setValue', __fmt(__nowT));
+	window.trackRangeFrom = new Date(Date.now() - 24 * 3600 * 1000);
+	window.trackRangeTo = new Date();
 
-	// 快捷时间：今天/昨天/前天/大前天/本周/上周/本月/上月/本年/上年
-	function __presetRange(kind) {
-		var now = new Date();
-		var t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-		var endOfToday = new Date(t.getFullYear(), t.getMonth(), t.getDate(), 23, 59, 0);
+	function __dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0); }
+	function __dayEnd(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59); }
+	function __shortcutRange(kind) {
+		var t = __dayStart(new Date());
 		var monday = new Date(t); monday.setDate(t.getDate() - ((t.getDay() + 6) % 7));
 		var lastMonday = new Date(monday); lastMonday.setDate(monday.getDate() - 7);
 		var lastSunday = new Date(monday); lastSunday.setDate(monday.getDate() - 1);
 		var monthStart = new Date(t.getFullYear(), t.getMonth(), 1);
 		var lastMonthStart = new Date(t.getFullYear(), t.getMonth() - 1, 1);
-		var lastMonthEnd = new Date(t.getFullYear(), t.getMonth(), 0, 23, 59, 0);
+		var lastMonthEnd = new Date(t.getFullYear(), t.getMonth(), 0);
 		var yearStart = new Date(t.getFullYear(), 0, 1);
 		var lastYearStart = new Date(t.getFullYear() - 1, 0, 1);
-		var lastYearEnd = new Date(t.getFullYear() - 1, 11, 31, 23, 59, 0);
+		var lastYearEnd = new Date(t.getFullYear() - 1, 11, 31);
 		switch (kind) {
-			case 'today': return [t, endOfToday];
-			case 'yesterday': var y = new Date(t); y.setDate(t.getDate() - 1);
-				return [y, new Date(y.getFullYear(), y.getMonth(), y.getDate(), 23, 59, 0)];
-			case 'before': var b = new Date(t); b.setDate(t.getDate() - 2);
-				return [b, new Date(b.getFullYear(), b.getMonth(), b.getDate(), 23, 59, 0)];
-			case 'before2': var b2 = new Date(t); b2.setDate(t.getDate() - 3);
-				return [b2, new Date(b2.getFullYear(), b2.getMonth(), b2.getDate(), 23, 59, 0)];
-			case 'week': return [monday, endOfToday];
-			case 'lastweek': return [lastMonday, new Date(lastSunday.getFullYear(), lastSunday.getMonth(), lastSunday.getDate(), 23, 59, 0)];
-			case 'month': return [monthStart, endOfToday];
+			case 'today': return [t, t];
+			case 'yesterday': var y = new Date(t); y.setDate(t.getDate() - 1); return [y, y];
+			case 'before': var b = new Date(t); b.setDate(t.getDate() - 2); return [b, b];
+			case 'before2': var b2 = new Date(t); b2.setDate(t.getDate() - 3); return [b2, b2];
+			case 'week': return [monday, t];
+			case 'lastweek': return [lastMonday, lastSunday];
+			case 'month': return [monthStart, t];
 			case 'lastmonth': return [lastMonthStart, lastMonthEnd];
-			case 'year': return [yearStart, endOfToday];
+			case 'year': return [yearStart, t];
 			case 'lastyear': return [lastYearStart, lastYearEnd];
 		}
-		return [t, endOfToday];
+		return [t, t];
 	}
 
-	$('#trackQuick').on('click', '.track-chip', function (e) {
-		e.preventDefault();
-		var r = __presetRange($(this).attr('data-preset'));
-		$('#queryTimeFrom').datetimebox('setValue', __fmt(r[0]));
-		$('#queryTimeTo').datetimebox('setValue', __fmt(r[1]));
-	});
+	function __setTrackRange(from, to) {
+		window.trackRangeFrom = __dayStart(from);
+		window.trackRangeTo = __dayEnd(to);
+		$('#trackRange').val(__fmtD(window.trackRangeFrom) + ' ~ ' + __fmtD(window.trackRangeTo));
+	}
+	__setTrackRange(new Date(Date.now() - 24 * 3600 * 1000), new Date());
+
+	if (window.layui) {
+		layui.use('laydate', function () {
+			var laydate = layui.laydate;
+			laydate.render({
+				elem: '#trackRange',
+				type: 'date',
+				range: '~',
+				value: __fmtD(window.trackRangeFrom) + ' ~ ' + __fmtD(window.trackRangeTo),
+				shortcuts: [
+					{ text: '今天', value: function () { return __shortcutRange('today'); } },
+					{ text: '昨天', value: function () { return __shortcutRange('yesterday'); } },
+					{ text: '前天', value: function () { return __shortcutRange('before'); } },
+					{ text: '大前天', value: function () { return __shortcutRange('before2'); } },
+					{ text: '本周', value: function () { return __shortcutRange('week'); } },
+					{ text: '上周', value: function () { return __shortcutRange('lastweek'); } },
+					{ text: '本月', value: function () { return __shortcutRange('month'); } },
+					{ text: '上月', value: function () { return __shortcutRange('lastmonth'); } },
+					{ text: '本年', value: function () { return __shortcutRange('year'); } },
+					{ text: '上年', value: function () { return __shortcutRange('lastyear'); } }
+				],
+				done: function (v) {
+					var parts = (v || '').split('~');
+					if (parts.length < 2) { return; }
+					__setTrackRange(new Date(parts[0].trim() + 'T00:00:00'), new Date(parts[1].trim() + 'T00:00:00'));
+				}
+			});
+		});
+	}
 
 	// 轨迹方式：驾车/骑行/步行（历史点本身没有交通方式，这里决定轨迹的颜色、图标和回放速度）
 	window.trackMode = 'drive';
-	$('#cbTrackMode').combobox({
-		onChange: function (v) {
-			window.trackMode = v || 'drive';
-			showAuthTip('轨迹方式已切到「' + (v === 'walk' ? '步行' : v === 'bike' ? '骑行' : '驾车') + '」，点一次“显示运动轨迹”按新方式重画。');
-		}
+	$('#cbTrackMode').on('change', function () {
+		window.trackMode = this.value || 'drive';
+		showAuthTip('轨迹方式已切到「' + (this.value === 'walk' ? '步行' : this.value === 'bike' ? '骑行' : '驾车') + '」，点一次“显示运动轨迹”按新方式重画。');
 	});
 	
 	$('#btnQuery').linkbutton({text:txtTrackShow[lang]});
@@ -509,8 +545,16 @@ function LoadStorage(){
 
 function getLocationData(deviceId){
 	var str_deviceid = "device_tracker." + deviceId;
-	var str_queryTimeFrom = getStandardDatetime($('#queryTimeFrom').datetimebox('getValue'));
-	var str_queryTimeTo = getStandardDatetime($('#queryTimeTo').datetimebox('getValue'));
+	// 时间范围来自 laydate 区间控件（window.trackRangeFrom / trackRangeTo）
+	var __qFrom = window.trackRangeFrom || new Date(Date.now() - 24 * 3600 * 1000);
+	var __qTo = window.trackRangeTo || new Date();
+	var __fmtQ = function (d) {
+		var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+		return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' +
+			p(d.getHours()) + ':' + p(d.getMinutes());
+	};
+	var str_queryTimeFrom = getStandardDatetime(__fmtQ(__qFrom));
+	var str_queryTimeTo = getStandardDatetime(__fmtQ(__qTo));
 	
 	if (getDataMode == "client"){
 		url = HomeAssistantWebAPIUrl + "/api/history/period/"+ str_queryTimeFrom+ "?end_time="+ str_queryTimeTo+ "&filter_entity_id="+ str_deviceid;
@@ -688,6 +732,14 @@ $(document).on("mapInitFinished", function() {
     darkModeMediaQuery.addEventListener('change', (e) => {
         applyTheme(e.matches);
     });
+    // 卫星/路况切换后重新判定：卫星图不能被暗色样式压成灰
+    try {
+        if (map && map.map && map.map.on) {
+            map.map.on('maptypechange', function () {
+                applyTheme(darkModeMediaQuery.matches);
+            });
+        }
+    } catch (e) { console.warn("绑定 maptypechange 失败", e); }
     syncToolbarState(['zoomin', 'zoomout', 'traffic', 'homepoint', 'homerange', 'devicelist']);
 	if (getDataMode == "client"){
 		url = HomeAssistantWebAPIUrl + "/api/states";

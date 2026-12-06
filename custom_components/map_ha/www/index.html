@@ -16,16 +16,18 @@
     <link rel="stylesheet" type="text/css" href="easyui/themes/default/easyui.css">
     <link rel="stylesheet" type="text/css" href="easyui/themes/icon.css">
     
-    <script src="config.js?v=2026.12.21"></script>
-    <script src="js/utils.js?v=2026.12.21"></script>
-	<script src="js/language.js?v=2026.12.21"></script>
+    <script src="config.js?v=2026.12.22"></script>
+    <script src="js/utils.js?v=2026.12.22"></script>
+	<script src="js/language.js?v=2026.12.22"></script>
+    <script src="js/layui.js?v=2026.12.22"></script>
+    <link rel="stylesheet" href="css/laydate.css?v=2026.12.22">
     
-    <script src="js/dock.js?v=2026.12.21"></script>
+    <script src="js/dock.js?v=2026.12.22"></script>
     <link rel="stylesheet" href='css/dock.css'/>
     
-    <script src="js/map.js?v=2026.12.21"></script>
+    <script src="js/map.js?v=2026.12.22"></script>
     <link rel="stylesheet" href='css/map.css'/>
-    <script src="js/coordinateutil.js?v=2026.12.21"></script>
+    <script src="js/coordinateutil.js?v=2026.12.22"></script>
 	
 	<script type="text/javascript">
 		if (typeof GaodeMapjscode!=="undefined" && GaodeMapjscode!="") {
@@ -48,8 +50,8 @@
     <script src="https://webapi.amap.com/ui/1.0/main.js"></script>
 	
     
-    <script src="js/mapgaode.js?v=2026.12.21"></script>
-    <script src="js/mapbaidu.js?v=2026.12.21"></script>
+    <script src="js/mapgaode.js?v=2026.12.22"></script>
+    <script src="js/mapbaidu.js?v=2026.12.22"></script>
     
     <style type="text/css">
         #authTip {
@@ -72,7 +74,7 @@
 
 <body>
     <div id="authTip"></div>
-    <script src="index.js?v=2026.12.21"></script>
+    <script src="index.js?v=2026.12.22"></script>
     <script type="text/javascript">
     </script>
 
@@ -99,26 +101,15 @@
 				</select>
 			<br>
 			&nbsp;<span style="color:#666">轨迹方式</span>
-			<select id="cbTrackMode" class="easyui-combobox" name="cbTrackMode" style="width:80px;" data-options="editable:false,panelHeight:'auto'">
+			<select id="cbTrackMode" style="width:80px;">
 				<option value="drive">驾车</option>
 				<option value="bike">骑行</option>
 				<option value="walk">步行</option>
 			</select>
 			<br>
-			<div id="trackQuick" style="display:flex;flex-wrap:wrap;gap:4px;padding:2px 4px 6px 4px;line-height:1">
-				<a href="#" class="track-chip" data-preset="today">今天</a>
-				<a href="#" class="track-chip" data-preset="yesterday">昨天</a>
-				<a href="#" class="track-chip" data-preset="before">前天</a>
-				<a href="#" class="track-chip" data-preset="before2">大前天</a>
-				<a href="#" class="track-chip" data-preset="week">本周</a>
-				<a href="#" class="track-chip" data-preset="lastweek">上周</a>
-				<a href="#" class="track-chip" data-preset="month">本月</a>
-				<a href="#" class="track-chip" data-preset="lastmonth">上月</a>
-				<a href="#" class="track-chip" data-preset="year">本年</a>
-				<a href="#" class="track-chip" data-preset="lastyear">上年</a>
+			<div style="padding:0 4px 8px 4px">
+				<input id="trackRange" readonly placeholder="选择时间范围" style="width:240px;height:28px;line-height:28px;padding:0 8px;border:1px solid #c6c6c6;border-radius:6px;font-size:12px;cursor:pointer;background:#fff;">
 			</div>
-			&nbsp;<script>document.write(txtQueryTimeFrom[lang]);</script><input class="easyui-datetimebox" id="queryTimeFrom" data-options="required:true,showSeconds:false" value="" style="width:150px"><br>
-			&nbsp;<script>document.write(txtQueryTimeTo[lang]);</script><input class="easyui-datetimebox" id="queryTimeTo" data-options="required:true,showSeconds:false" value="" style="width:150px"><br>
 			
 			&nbsp;<a id="btnQuery" href="#" class="easyui-linkbutton" data-options="iconCls:'icon-search'"></a>
 			<br>

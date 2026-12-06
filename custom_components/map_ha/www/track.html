@@ -5,28 +5,25 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>地图HA集成 · 历史轨迹</title>
+    <link rel="stylesheet" href="css/laydate.css?v=2026.12.22">
     <style>
-        html, body { height: 100%; margin: 0; font: 14px/1.6 "Microsoft YaHei", "PingFang SC", sans-serif; }
+        html, body { height: 100%; margin: 0; font: 13px/1.5 "Microsoft YaHei", "PingFang SC", sans-serif; }
         #bar {
-            position: fixed; z-index: 20; top: 10px; left: 10px; right: 10px;
+            position: fixed; z-index: 20; top: 8px; left: 8px; right: 8px;
+            display: flex; flex-wrap: nowrap; align-items: center; gap: 6px;
             background: rgba(255, 255, 255, .97); border: 1px solid #ddd; border-radius: 10px;
-            padding: 10px 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, .12);
+            padding: 7px 9px; box-shadow: 0 4px 16px rgba(0, 0, 0, .12); overflow-x: auto;
         }
-        .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
-        .row:last-child { margin-bottom: 0; }
-        select, input[type=date], button {
-            font: inherit; padding: 5px 9px; border: 1px solid #ccc; border-radius: 6px; background: #fff; height: 32px;
+        select, input[type=text], button {
+            font: inherit; height: 28px; padding: 0 7px; border: 1px solid #c6c6c6;
+            border-radius: 6px; background: #fff; white-space: nowrap;
         }
         button { cursor: pointer; }
         #draw { background: #1a73e8; color: #fff; border-color: #1a73e8; }
-        .chip {
-            padding: 3px 10px; border: 1px solid #d5d5d5; border-radius: 14px; background: #fafafa;
-            cursor: pointer; font-size: 13px; height: auto; line-height: 22px;
-        }
-        .chip:hover { background: #eef4ff; border-color: #1a73e8; color: #1a73e8; }
-        .sep { width: 1px; height: 22px; background: #e2e2e2; margin: 0 2px; }
-        .label { color: #666; font-size: 13px; }
-        #stats { color: #333; font-size: 13px; }
+        #range { width: 210px; cursor: pointer; }
+        #entity { min-width: 220px; max-width: 260px; }
+        #stats { margin-left: auto; color: #444; white-space: nowrap; padding-right: 4px; }
+        .lbl { color: #777; white-space: nowrap; }
         #map { position: absolute; inset: 0; }
         #tip {
             position: fixed; z-index: 30; left: 50%; top: 55%; transform: translate(-50%, -50%);
@@ -38,64 +35,43 @@
 
 <body>
     <div id="bar">
-        <div class="row">
-            <span class="label">对象</span>
-            <select id="kind">
-                <option value="all">全部</option>
-                <option value="person">人员</option>
-                <option value="car">车辆</option>
-            </select>
-            <select id="entity" style="min-width:300px"></select>
-            <span class="sep"></span>
-            <span class="label">方式</span>
-            <select id="mode">
-                <option value="drive">驾车</option>
-                <option value="bike">骑行</option>
-                <option value="walk">步行</option>
-            </select>
-            <span class="sep"></span>
-            <input id="d1" type="date">
-            <span class="label">至</span>
-            <input id="d2" type="date">
-            <button id="draw">查询轨迹</button>
-            <button id="play" class="chip">播放</button>
-            <button id="fit" class="chip">全览</button>
-        </div>
-        <div class="row">
-            <span class="label">快捷</span>
-            <button class="chip" data-preset="today">今天</button>
-            <button class="chip" data-preset="yesterday">昨天</button>
-            <button class="chip" data-preset="before">前天</button>
-            <button class="chip" data-preset="before2">大前天</button>
-            <button class="chip" data-preset="week">本周</button>
-            <button class="chip" data-preset="lastweek">上周</button>
-            <button class="chip" data-preset="month">本月</button>
-            <button class="chip" data-preset="lastmonth">上月</button>
-            <button class="chip" data-preset="year">本年</button>
-            <button class="chip" data-preset="lastyear">上年</button>
-            <span class="sep"></span>
-            <span class="label">断点</span>
-            <select id="gap">
-                <option value="5">5 分钟</option>
-                <option value="10" selected>10 分钟</option>
-                <option value="30">30 分钟</option>
-                <option value="60">60 分钟</option>
-                <option value="0">不断开</option>
-            </select>
-            <span id="stats"></span>
-        </div>
+        <select id="kind">
+            <option value="all">全部</option>
+            <option value="person">人员</option>
+            <option value="device">设备</option>
+        </select>
+        <select id="entity"></select>
+        <span class="lbl">方式</span>
+        <select id="mode">
+            <option value="drive">驾车</option>
+            <option value="bike">骑行</option>
+            <option value="walk">步行</option>
+        </select>
+        <input id="range" type="text" readonly placeholder="选择时间范围">
+        <button id="draw">查询轨迹</button>
+        <button id="play">播放</button>
+        <button id="fit">全览</button>
+        <span class="lbl">断点</span>
+        <select id="gap">
+            <option value="5">5 分钟</option>
+            <option value="10" selected>10 分钟</option>
+            <option value="30">30 分钟</option>
+            <option value="60">60 分钟</option>
+            <option value="0">不断开</option>
+        </select>
+        <span id="stats"></span>
     </div>
     <div id="map"></div>
     <div id="tip"></div>
 
-    <script src="js/coordinateutil.js?v=2026.12.21"></script>
+    <script src="js/layui.js?v=2026.12.22"></script>
+    <script src="js/coordinateutil.js?v=2026.12.22"></script>
     <script>
         var tipEl = document.getElementById('tip');
         var statsEl = document.getElementById('stats');
         var selEntity = document.getElementById('entity');
         var selKind = document.getElementById('kind');
-        var inp1 = document.getElementById('d1');
-        var inp2 = document.getElementById('d2');
+        var rangeEl = document.getElementById('range');
 
         function tip(t) { tipEl.textContent = t; tipEl.style.display = 'block'; }
         function clearTip() { tipEl.style.display = 'none'; }
@@ -128,10 +104,20 @@
             return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + 'T' +
                 p2(h) + ':' + p2(mi) + ':' + p2(s) + sign + p2(Math.floor(abs / 60)) + ':' + p2(abs % 60);
         }
+        function dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0); }
+        function dayEnd(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59); }
 
-        function presetRange(kind) {
-            var now = new Date();
-            var t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        var rangeFrom = dayStart(new Date(Date.now() - 24 * 3600 * 1000));
+        var rangeTo = dayEnd(new Date());
+        function setRange(a, b) {
+            rangeFrom = dayStart(a);
+            rangeTo = dayEnd(b);
+            rangeEl.value = dateStr(rangeFrom) + ' ~ ' + dateStr(rangeTo);
+        }
+        setRange(new Date(Date.now() - 24 * 3600 * 1000), new Date());
+
+        function shortcutRange(kind) {
+            var t = dayStart(new Date());
             var monday = new Date(t); monday.setDate(t.getDate() - ((t.getDay() + 6) % 7));
             var lastMonday = new Date(monday); lastMonday.setDate(monday.getDate() - 7);
             var lastSunday = new Date(monday); lastSunday.setDate(monday.getDate() - 1);
@@ -156,9 +142,30 @@
             return [t, t];
         }
 
-        function setRange(a, b) {
-            inp1.value = dateStr(a);
-            inp2.value = dateStr(b);
+        if (window.layui) {
+            layui.use('laydate', function () {
+                layui.laydate.render({
+                    elem: '#range', type: 'date', range: '~',
+                    value: dateStr(rangeFrom) + ' ~ ' + dateStr(rangeTo),
+                    shortcuts: [
+                        { text: '今天', value: function () { return shortcutRange('today'); } },
+                        { text: '昨天', value: function () { return shortcutRange('yesterday'); } },
+                        { text: '前天', value: function () { return shortcutRange('before'); } },
+                        { text: '大前天', value: function () { return shortcutRange('before2'); } },
+                        { text: '本周', value: function () { return shortcutRange('week'); } },
+                        { text: '上周', value: function () { return shortcutRange('lastweek'); } },
+                        { text: '本月', value: function () { return shortcutRange('month'); } },
+                        { text: '上月', value: function () { return shortcutRange('lastmonth'); } },
+                        { text: '本年', value: function () { return shortcutRange('year'); } },
+                        { text: '上年', value: function () { return shortcutRange('lastyear'); } }
+                    ],
+                    done: function (v) {
+                        var parts = (v || '').split('~');
+                        if (parts.length < 2) { return; }
+                        setRange(new Date(parts[0].trim() + 'T00:00:00'), new Date(parts[1].trim() + 'T00:00:00'));
+                    }
+                });
+            });
         }
 
         function haversine(lat1, lon1, lat2, lon2) {
@@ -169,10 +176,10 @@
             return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
         }
 
-        var amap = null, ready = false, trackLines = [], token = getToken();
-        var lastRaw = [], playTimer = null, playMarker = null;
+        var amap = null, ready = false, token = getToken();
         var key = readKey('gaodekey'), jscode = readKey('jscode');
-        var allEntities = [];
+        var persons = [], devices = [];
+        var lastRaw = [], trackObjects = [], playTimer = null, playMarker = null;
 
         // 方式只影响配色和回放节奏：历史点本身不带交通方式信息
         function modeCfg() {
@@ -182,35 +189,26 @@
             return { color: '#0A3D91', emoji: '🚗', speed: 1000 };
         }
 
-        function isCar(s) {
-            var name = (s.attributes && s.attributes.friendly_name ? s.attributes.friendly_name : '') + s.entity_id;
-            return /车|car|vehicle|宝骏|云海|auto/i.test(name);
-        }
-
         function fillEntities() {
             var kind = selKind.value;
-            var prev = selEntity.value || param('entity');
+            var prev = selEntity.value;
             selEntity.innerHTML = '';
-            var groups = { person: [], car: [] };
-            allEntities.forEach(function (s) {
-                (isCar(s) ? groups.car : groups.person).push(s);
-            });
-            var order = kind === 'person' ? ['person'] : kind === 'car' ? ['car'] : ['person', 'car'];
-            order.forEach(function (g) {
-                if (!groups[g].length) { return; }
+            function addGroup(label, list) {
+                if (!list.length) { return; }
                 var og = document.createElement('optgroup');
-                og.label = g === 'car' ? '车辆' : '人员设备';
-                groups[g].forEach(function (s) {
+                og.label = label;
+                list.forEach(function (s) {
                     var a = s.attributes || {};
                     var hasPos = a.latitude !== undefined && a.longitude !== undefined;
                     var opt = document.createElement('option');
                     opt.value = s.entity_id;
-                    var label = a.friendly_name || s.entity_id;
-                    opt.textContent = label + (hasPos ? '' : '（当前无坐标）');
+                    opt.textContent = (a.friendly_name || s.entity_id) + (hasPos ? '' : '（当前无坐标）');
                     og.appendChild(opt);
                 });
                 selEntity.appendChild(og);
-            });
+            }
+            if (kind === 'all' || kind === 'person') { addGroup('人员', persons); }
+            if (kind === 'all' || kind === 'device') { addGroup('设备', devices); }
             if (prev) { selEntity.value = prev; }
         }
 
@@ -221,13 +219,14 @@
                     return r.json();
                 })
                 .then(function (list) {
-                    allEntities = list.filter(function (s) { return s.entity_id.indexOf('device_tracker.') === 0; });
+                    persons = list.filter(function (s) { return s.entity_id.indexOf('person.') === 0; });
+                    devices = list.filter(function (s) { return s.entity_id.indexOf('device_tracker.') === 0; });
                     fillEntities();
                 });
         }
 
         function loadAmap() {
-            if (!key) { tip('拿不到高德 key：请先从侧边栏面板打开一次（面板会把 key 存到本地），或给本页加 ?gaodekey= 参数。'); return; }
+            if (!key) { tip('拿不到高德 key：请先从侧边栏面板打开一次，或给本页加 ?gaodekey= 参数。'); return; }
             if (jscode) { window._AMapSecurityConfig = { securityJsCode: jscode }; }
             var s = document.createElement('script');
             s.src = 'https://webapi.amap.com/maps?v=1.4.15&plugin=AMap.Scale,AMap.ToolBar&key=' + encodeURIComponent(key);
@@ -237,125 +236,161 @@
                 amap.addControl(new AMap.Scale());
                 amap.addControl(new AMap.ToolBar({ position: 'RT' }));
                 ready = true;
-                draw();
+                // 打开页面不自动查询，等选好实体和时间再点查询
             };
             s.onerror = function () { tip('高德脚本请求失败，检查是否能访问 webapi.amap.com。'); };
             document.body.appendChild(s);
         }
 
-        function draw() {
+        function clearTrack() {
+            if (!amap) { return; }
+            trackObjects.forEach(function (o) { amap.remove(o); });
+            trackObjects = [];
+            if (playTimer) { clearInterval(playTimer); playTimer = null; }
+            if (playMarker) { amap.remove(playMarker); playMarker = null; }
+        }
+
+        function segmentsOf(raw, gapMs) {
+            if (!raw.length) { return []; }
+            var segs = [], cur = [raw[0]];
+            for (var i = 1; i < raw.length; i++) {
+                if (gapMs > 0 && raw[i].t - raw[i - 1].t > gapMs) { segs.push(cur); cur = []; }
+                cur.push(raw[i]);
+            }
+            segs.push(cur);
+            return segs;
+        }
+
+        // 只用已取到的点重新画：切换方式、断点时不用再请求接口
+        function paintTrack() {
+            if (!amap) { return; }
+            clearTrack();
             clearTip();
-            if (!ready) { return; }
-            var entity = selEntity.value;
-            if (!entity) { tip('没有可查询的设备实体。'); return; }
-            if (!inp1.value || !inp2.value) { tip('请选择开始和结束日期。'); return; }
+            if (!lastRaw.length) { statsEl.textContent = ''; return; }
 
-            var fromD = new Date(inp1.value + 'T00:00:00');
-            var toD = new Date(inp2.value + 'T23:59:59');
-            if (fromD > toD) { tip('开始日期晚于结束日期。'); return; }
+            var cfg = modeCfg();
+            var gapMs = parseInt(document.getElementById('gap').value, 10) * 60000;
+            var segs = segmentsOf(lastRaw, gapMs);
+            var dist = 0;
 
-            var url = location.origin + '/api/history/period/' + encodeURIComponent(isoAt(fromD, 0, 0, 0)) +
-                '?end_time=' + encodeURIComponent(isoAt(toD, 23, 59, 59)) +
-                '&filter_entity_id=' + encodeURIComponent(entity);
-            statsEl.textContent = '查询中…';
+            segs.forEach(function (seg) {
+                if (seg.length < 2) {
+                    trackObjects.push(new AMap.CircleMarker({
+                        center: seg[0].p, radius: 4, strokeColor: '#fff', strokeWeight: 1,
+                        fillColor: cfg.color, fillOpacity: .9, zIndex: 55
+                    }));
+                    return;
+                }
+                var path = seg.map(function (it) { return it.p; });
+                for (var k = 1; k < seg.length; k++) {
+                    dist += haversine(seg[k - 1].p[1], seg[k - 1].p[0], seg[k].p[1], seg[k].p[0]);
+                }
+                trackObjects.push(new AMap.Polyline({
+                    path: path, strokeColor: cfg.color, strokeWeight: 5,
+                    strokeOpacity: 0.9, lineJoin: 'round', showDir: true, zIndex: 50
+                }));
+            });
 
-            fetch(url, { headers: { Authorization: 'Bearer ' + token } })
+            trackObjects.push(new AMap.Marker({
+                position: lastRaw[0].p, zIndex: 60, label: { content: '起点', direction: 'top' }
+            }));
+            trackObjects.push(new AMap.Marker({
+                position: lastRaw[lastRaw.length - 1].p, zIndex: 60, label: { content: '终点', direction: 'top' }
+            }));
+
+            amap.add(trackObjects);
+            if (trackObjects.length) { amap.setFitView(trackObjects, false, [80, 70, 140, 70]); }
+
+            var span = lastRaw.length > 1 ? (lastRaw[lastRaw.length - 1].t - lastRaw[0].t) / 60000 : 0;
+            var avg = lastRaw.length > 1 ? span / (lastRaw.length - 1) : 0;
+            statsEl.textContent = '坐标点 ' + lastRaw.length + '，分 ' + segs.length + ' 段，里程约 ' +
+                (dist >= 1000 ? (dist / 1000).toFixed(2) + ' km' : Math.round(dist) + ' 米') +
+                '，平均间隔 ' + (avg >= 1 ? avg.toFixed(1) + ' 分钟' : Math.round(avg * 60) + ' 秒');
+
+            if (lastRaw.length === 1) {
+                tip('这段时间内只有 1 个位置，设备没移动，所以没有线，只有位置点。');
+            }
+        }
+
+        function historyOf(entityId) {
+            var url = location.origin + '/api/history/period/' + encodeURIComponent(isoAt(rangeFrom, 0, 0, 0)) +
+                '?end_time=' + encodeURIComponent(isoAt(rangeTo, 23, 59, 59)) +
+                '&filter_entity_id=' + encodeURIComponent(entityId);
+            return fetch(url, { headers: { Authorization: 'Bearer ' + token } })
                 .then(function (r) {
                     if (!r.ok) {
                         return r.text().then(function (t) { throw new Error('history ' + r.status + ' ' + t.slice(0, 120)); });
                     }
                     return r.json();
                 })
-                .then(function (data) {
-                    var rows = (data && data[0]) || [];
-                    var raw = [];
-                    rows.forEach(function (n) {
-                        var a = n.attributes || {};
-                        if (a.latitude === undefined || a.longitude === undefined) { return; }
-                        var c = coordinateutil.gcj_encrypt(a.latitude, a.longitude);
-                        var last = raw[raw.length - 1];
-                        if (last && last.p[0] === c.lon && last.p[1] === c.lat) { return; }
-                        raw.push({ p: [c.lon, c.lat], t: Date.parse(n.last_updated) });
-                    });
-
-                    if (amap) { amap.clearMap(); }
-                    trackLines = [];
-                    lastRaw = raw;
-
-                    if (!raw.length) {
-                        statsEl.textContent = '';
-                        tip('这段时间内没有带经纬度的记录（共 ' + rows.length + ' 条历史状态）。');
-                        return;
-                    }
-
-                    var gapMs = parseInt(document.getElementById('gap').value, 10) * 60000;
-                    var segments = [], current = [raw[0].p];
-                    for (var i = 1; i < raw.length; i++) {
-                        if (gapMs > 0 && raw[i].t - raw[i - 1].t > gapMs) { segments.push(current); current = []; }
-                        current.push(raw[i].p);
-                    }
-                    segments.push(current);
-
-                    var dist = 0;
-                    segments.forEach(function (seg) {
-                        if (seg.length < 2) { return; }
-                        for (var k = 1; k < seg.length; k++) {
-                            dist += haversine(seg[k - 1][1], seg[k - 1][0], seg[k][1], seg[k][0]);
-                        }
-                        var pl = new AMap.Polyline({
-                            path: seg, strokeColor: modeCfg().color, strokeWeight: 5, strokeOpacity: 0.9,
-                            lineJoin: 'round', showDir: true, zIndex: 50
-                        });
-                        amap.add(pl);
-                        trackLines.push(pl);
-                    });
-
-                    segments.forEach(function (seg) {
-                        if (seg.length !== 1) { return; }
-                        amap.add(new AMap.CircleMarker({
-                            center: seg[0], radius: 4, strokeColor: '#fff', strokeWeight: 1,
-                            fillColor: '#1a73e8', fillOpacity: .9, zIndex: 55
-                        }));
-                    });
-
-                    amap.add(new AMap.Marker({ position: raw[0].p, zIndex: 60, label: { content: '起点', direction: 'top' } }));
-                    amap.add(new AMap.Marker({ position: raw[raw.length - 1].p, zIndex: 60, label: { content: '终点', direction: 'top' } }));
-
-                    if (trackLines.length) { amap.setFitView(trackLines, false, [70, 70, 130, 70]); }
-
-                    var span = raw.length > 1 ? (raw[raw.length - 1].t - raw[0].t) / 60000 : 0;
-                    var avg = raw.length > 1 ? span / (raw.length - 1) : 0;
-                    statsEl.textContent = '坐标点 ' + raw.length + '，分 ' + segments.length + ' 段，里程约 ' +
-                        (dist >= 1000 ? (dist / 1000).toFixed(2) + ' km' : Math.round(dist) + ' 米') +
-                        '，平均间隔 ' + (avg >= 1 ? avg.toFixed(1) + ' 分钟' : Math.round(avg * 60) + ' 秒');
-
-                    if (raw.length === 1) {
-                        tip('这段时间内只有 1 个位置，设备没移动，所以没有线，只有位置点。');
-                    }
-                })
-                .catch(function (e) {
-                    statsEl.textContent = '';
-                    tip('查询失败：' + (e && e.message ? e.message : e));
-                });
+                .then(function (data) { return (data && data[0]) || []; });
         }
 
-        setRange(new Date(), new Date());
-
-        document.querySelectorAll('.chip[data-preset]').forEach(function (b) {
-            b.addEventListener('click', function () {
-                var r = presetRange(b.getAttribute('data-preset'));
-                setRange(r[0], r[1]);
+        function toPoints(rows) {
+            var raw = [];
+            rows.forEach(function (n) {
+                var a = n.attributes || {};
+                if (a.latitude === undefined || a.longitude === undefined) { return; }
+                var c = coordinateutil.gcj_encrypt(a.latitude, a.longitude);
+                var last = raw[raw.length - 1];
+                if (last && last.p[0] === c.lon && last.p[1] === c.lat) { return; }
+                raw.push({ p: [c.lon, c.lat], t: Date.parse(n.last_updated) || 0 });
             });
-        });
-        // 只填不查：改完条件点「查询轨迹」才画
+            return raw;
+        }
+
+        function query() {
+            clearTip();
+            if (!ready) { tip('地图还在加载，稍等一下再点。'); return; }
+            var ent = selEntity.value;
+            if (!ent) { tip('先选一个人员或设备。'); return; }
+            statsEl.textContent = '查询中…';
+
+            historyOf(ent).then(function (rows) {
+                var raw = toPoints(rows);
+                if (!raw.length && ent.indexOf('person.') === 0) {
+                    // person 本身可能只有状态没有坐标，退回它绑定的 device_tracker
+                    var pe = persons.filter(function (s) { return s.entity_id === ent; })[0];
+                    var src = pe && pe.attributes && pe.attributes.source;
+                    if (src) {
+                        return historyOf(src).then(function (rows2) {
+                            var raw2 = toPoints(rows2);
+                            lastRaw = raw2;
+                            if (!raw2.length) {
+                                tip('这个人在这段时间里没有坐标记录（person 和它的来源 ' + src + ' 都是空的）。');
+                                statsEl.textContent = '';
+                                return;
+                            }
+                            paintTrack();
+                        });
+                    }
+                }
+                if (!raw.length) {
+                    statsEl.textContent = '';
+                    tip('这段时间内没有带经纬度的记录（共 ' + rows.length + ' 条历史状态）。');
+                    lastRaw = [];
+                    if (amap) { clearTrack(); }
+                    return;
+                }
+                lastRaw = raw;
+                paintTrack();
+            }).catch(function (e) {
+                statsEl.textContent = '';
+                tip('查询失败：' + (e && e.message ? e.message : e));
+            });
+        }
+
         selKind.addEventListener('change', fillEntities);
+        document.getElementById('draw').addEventListener('click', query);
+        document.getElementById('fit').addEventListener('click', function () {
+            if (amap && trackObjects.length) { amap.setFitView(trackObjects, false, [80, 70, 140, 70]); }
+        });
         document.getElementById('mode').addEventListener('change', function () {
-            document.getElementById('draw').click();
+            if (lastRaw.length) { paintTrack(); }
         });
         document.getElementById('gap').addEventListener('change', function () {
-            document.getElementById('draw').click();
+            if (lastRaw.length) { paintTrack(); }
         });
-        document.getElementById('draw').addEventListener('click', draw);
         document.getElementById('play').addEventListener('click', function () {
             if (!amap || lastRaw.length < 2) { tip('先查询出一段轨迹再播放。'); return; }
             if (playTimer) { clearInterval(playTimer); playTimer = null; }
@@ -375,10 +410,6 @@
                 if (i >= lastRaw.length) { clearInterval(playTimer); playTimer = null; return; }
                 playMarker.setPosition(lastRaw[i].p);
             }, stepMs);
-        });
-
-        document.getElementById('fit').addEventListener('click', function () {
-            if (amap && trackLines.length) { amap.setFitView(trackLines, false, [70, 70, 130, 70]); }
         });
 
         if (!token) {
