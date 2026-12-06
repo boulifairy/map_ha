@@ -1,4 +1,17 @@
-const CARD_VERSION = '1.0.4'
+const CARD_VERSION = '1.0.5'
+
+// 面板页所在目录由集成在注册 js 时以 ?base= 传进来（/map_ha_assets 或 /local/map_ha），
+// 卡片 iframe 跟着走，就不会出现卡片指向一个不存在的旧目录的情况。
+const CARD_BASE = (function () {
+  try {
+    var list = document.querySelectorAll('script[src]')
+    for (var i = 0; i < list.length; i++) {
+      var m = /[?&]base=([^&]+)/.exec(list[i].src || '')
+      if (m) { return decodeURIComponent(m[1]).replace(/\/$/, '') }
+    }
+  } catch (e) { }
+  return '/local/map_ha'
+})()
 
 customElements.whenDefined('ha-panel-lovelace').then(() => {
   const LitElement = Object.getPrototypeOf(customElements.get("ha-panel-lovelace"));
@@ -48,7 +61,7 @@ customElements.whenDefined('ha-panel-lovelace').then(() => {
         'devicetrackeridlist=' + encodeURIComponent(entity_id || ''),
         'v=' + CARD_VERSION
       ]
-      return '/local/map_ha/index.html?' + q.join('&')
+      return CARD_BASE + '/index.html?' + q.join('&')
     }
 
     render() {

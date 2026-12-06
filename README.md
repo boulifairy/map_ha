@@ -6,7 +6,7 @@
 - 英文名称：**map_ha**
 - 集成域名：`map_ha`
 - 仓库：`map_ha`
-- 版本：1.0.4（语义化版本，1.0.x 递增）
+- 版本：1.0.5（语义化版本，1.0.x 递增）
 
 > 与官方 `map` 集成（OSM 底图）互不冲突，可同时安装。侧边栏默认显示「地图HA集成」，在集成配置里可以改成任意名字，不怕和自带「地图」重名。
 
@@ -76,6 +76,8 @@ API 申请：https://console.amap.com/dev/key/app
 3. 旧卡片页 `card.js` 的 `query.get('idlist','')` 同样返回 `null`，`IDLists.replaceAll()` 直接抛异常（该页已删除）。
 4. 设备筛选用 `idlist != "" && idlist.indexOf(...)` 做数组与字符串混判，配置为空时容易把所有设备过滤掉。
 5. `index.html` 里 `src="xx.js?"+Math.random()` 引号提前闭合，缓存参数从未生效。
+
+前端资源直接从集成目录 `/map_ha_assets/` 提供（不再依赖 `config/www/map_ha` 那份拷贝），`/local/map_ha/` 仍会同步一份供 track.html 与老书签使用。
 
 依赖：除 jQuery 1.12.4（`js/jquery-1.12.4.min.js`，面板 DOM 操作使用）外，不依赖任何第三方 UI 库；easyui、layui、laydate 已全部移除。
 
