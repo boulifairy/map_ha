@@ -85,6 +85,51 @@ $(function() {
 	};
 	$('#queryTimeFrom').datetimebox('setValue', __fmt(__fromT));
 	$('#queryTimeTo').datetimebox('setValue', __fmt(__nowT));
+
+	// 快捷时间：今天/昨天/前天/大前天/本周/上周/本月/上月/本年/上年
+	function __presetRange(kind) {
+		var now = new Date();
+		var t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+		var endOfToday = new Date(t.getFullYear(), t.getMonth(), t.getDate(), 23, 59, 0);
+		var monday = new Date(t); monday.setDate(t.getDate() - ((t.getDay() + 6) % 7));
+		var lastMonday = new Date(monday); lastMonday.setDate(monday.getDate() - 7);
+		var lastSunday = new Date(monday); lastSunday.setDate(monday.getDate() - 1);
+		var monthStart = new Date(t.getFullYear(), t.getMonth(), 1);
+		var lastMonthStart = new Date(t.getFullYear(), t.getMonth() - 1, 1);
+		var lastMonthEnd = new Date(t.getFullYear(), t.getMonth(), 0, 23, 59, 0);
+		var yearStart = new Date(t.getFullYear(), 0, 1);
+		var lastYearStart = new Date(t.getFullYear() - 1, 0, 1);
+		var lastYearEnd = new Date(t.getFullYear() - 1, 11, 31, 23, 59, 0);
+		switch (kind) {
+			case 'today': return [t, endOfToday];
+			case 'yesterday': var y = new Date(t); y.setDate(t.getDate() - 1);
+				return [y, new Date(y.getFullYear(), y.getMonth(), y.getDate(), 23, 59, 0)];
+			case 'before': var b = new Date(t); b.setDate(t.getDate() - 2);
+				return [b, new Date(b.getFullYear(), b.getMonth(), b.getDate(), 23, 59, 0)];
+			case 'before2': var b2 = new Date(t); b2.setDate(t.getDate() - 3);
+				return [b2, new Date(b2.getFullYear(), b2.getMonth(), b2.getDate(), 23, 59, 0)];
+			case 'week': return [monday, endOfToday];
+			case 'lastweek': return [lastMonday, new Date(lastSunday.getFullYear(), lastSunday.getMonth(), lastSunday.getDate(), 23, 59, 0)];
+			case 'month': return [monthStart, endOfToday];
+			case 'lastmonth': return [lastMonthStart, lastMonthEnd];
+			case 'year': return [yearStart, endOfToday];
+			case 'lastyear': return [lastYearStart, lastYearEnd];
+		}
+		return [t, endOfToday];
+	}
+
+	$('#trackQuick').on('click', '.track-chip', function (e) {
+		e.preventDefault();
+		var r = __presetRange($(this).attr('data-preset'));
+		$('#queryTimeFrom').datetimebox('setValue', __fmt(r[0]));
+		$('#queryTimeTo').datetimebox('setValue', __fmt(r[1]));
+		// 已经在看轨迹就直接重查，省一次点击
+		if ($('#btnQuery').linkbutton('options').text == txtTrackHide[lang]) {
+			map.query(null, false);
+			$('#btnQuery').linkbutton({ text: txtTrackShow[lang] });
+			$('#btnQuery').click();
+		}
+	});
 	
 	$('#btnQuery').linkbutton({text:txtTrackShow[lang]});
 	$('#btnBackhome').linkbutton({text:txtBackShow[lang]});

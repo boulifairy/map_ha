@@ -100,3 +100,22 @@ body,
         background-color: #333;
     }
 }
+
+/* 轨迹快捷时间 */
+.track-chip {
+    display: inline-block;
+    padding: 2px 9px;
+    border: 1px solid #d6d6d6;
+    border-radius: 11px;
+    background: #fafafa;
+    color: #333;
+    font-size: 12px;
+    text-decoration: none;
+    line-height: 18px;
+}
+.track-chip:hover {
+    background: #eef4ff;
+    border-color: #1a73e8;
+    color: #1a73e8;
+    text-decoration: none;
+}
