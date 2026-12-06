@@ -325,7 +325,26 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.dlp-rng-dash { font-size: 12px; line-height: 14px; opacity: .6; letter-spacing: 0; }
+/* 三行形态里的分隔：不画文字减号（太小看不清），直接画一小段横线 */
+.dlp-rng-dash {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 9px;
+    font-size: 0;
+    line-height: 9px;
+    opacity: 1;
+}
+.dlp-rng-dash::before {
+    content: '';
+    display: block;
+    width: 20px;
+    height: 2px;
+    border-radius: 1px;
+    /* 跟着字色走：字看得清，横线就一定看得清（深色/浅色主题都成立） */
+    background: currentColor;
+    opacity: .7;
+}
 /* 卡片内宽够 420px 时并成一行：开始 - 结束 */
 @container (min-width: 420px) {
     .dlp-pill {
@@ -343,7 +362,9 @@
         line-height: 15px;
         overflow: visible;
     }
-    .dlp-rng-dash { opacity: .6; }
+    /* 一行形态里分隔恢复成文字减号（「开始 − 结束」），横线只在三行形态用 */
+    .dlp-rng-dash { opacity: .7; }
+    .dlp-rng-dash::before { display: none; }
 }
 .dlp-pill:hover { background: rgba(255, 255, 255, .14); }
 

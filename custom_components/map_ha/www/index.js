@@ -20,7 +20,7 @@
  *          遇到白屏先看这一行，再看页面顶部红条（#authTip）里的具体原因。
  */
 
-var MAPHA_VERSION = '1.0.12';
+var MAPHA_VERSION = '1.0.13';
 
 var map = new Map();
 var homePoint = null;
@@ -175,7 +175,7 @@ $(function() {
 		var a = __fmtDT(window.trackRangeFrom), b = __fmtDT(window.trackRangeTo);
 		$('#trackRange').html(
 			'<span class="dlp-rng-a">' + a + '</span>' +
-			'<span class="dlp-rng-dash">-</span>' +
+			'<span class="dlp-rng-dash">−</span>' +
 			'<span class="dlp-rng-b">' + b + '</span>');
 	}
 	/** 格式化成「MM-DD HH:mm」，给卡片上的范围文字用 */
