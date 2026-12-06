@@ -292,12 +292,12 @@
 }
 
 /* 时间范围按钮：
-   - 宽度够（≥ 320px）时一行显示「开始 − 结束」，整行内容居中；
-   - 再窄才竖排三行（开始 / − / 结束），中间是一个短减号，不是长横线；
-   - 按钮按内容宽度排，不再撑满整行，所以两边不会出现大片空白。
-   切换靠容器查询，跟着卡片被拖宽拖窄实时生效。 */
+   - 宽度够（≥ 320px）时一行显示，两个日期分别贴左右、减号在正中间，
+     这样整行和下面的蓝色主按钮左右对齐，中间也不留一大片空白；
+   - 再窄才竖排三行（开始 / − / 结束），全部居中；
+   - 切换靠容器查询，跟着卡片被拖宽拖窄实时生效。 */
 .dlp-pill {
-    flex: 0 1 auto;
+    flex: 1 1 auto;
     min-width: 0;
     max-width: 100%;
     display: flex;
@@ -337,13 +337,14 @@
     text-align: center;
     opacity: .8;
 }
-/* 行内内容整体居中（时间 + 方式下拉 + 独立页面按钮） */
-.dlp-row-tight { justify-content: center; }
-/* 卡片内宽 ≥ 320px：并成一行「开始 − 结束」 */
+/* 行内：时间按钮撑满剩余宽度，右侧才是方式下拉和独立页面按钮 */
+.dlp-row-tight { justify-content: flex-start; }
+/* 卡片内宽 ≥ 320px：一行显示，两个日期贴左右、减号居中 */
 @container (min-width: 320px) {
     .dlp-pill {
         flex-direction: row;
-        gap: 7px;
+        justify-content: space-between;
+        gap: 6px;
         height: 36px;
         padding: 2px 12px;
     }

@@ -92,6 +92,15 @@ Map.prototype = {
     traffic: function() {
         this.getMap().traffic();
     },
+
+    // 卫星图开关：不传参就是取反，传 true/false 直接指定
+    satellite: function(flag) {
+        this.getMap().satellite(flag);
+    },
+
+    issatellite: function() {
+        return this.getMap().issatellite();
+    },
     
     devicelist: function() {
         if (window.DL && window.DL.isOpen()) {

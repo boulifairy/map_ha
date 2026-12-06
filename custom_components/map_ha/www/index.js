@@ -20,7 +20,7 @@
  *          遇到白屏先看这一行，再看页面顶部红条（#authTip）里的具体原因。
  */
 
-var MAPHA_VERSION = '1.0.14';
+var MAPHA_VERSION = '1.0.15';
 
 var map = new Map();
 var homePoint = null;
@@ -41,21 +41,10 @@ function __AM() {
     } catch (e) { return null; }
 }
 
-function mapHasSatellite() {
-    // 卫星图是独立瓦片图层，套上 'amap://styles/dark' 会被涂成灰片
-    try {
-        var m = __AM();
-        if (!m || !m.getLayers) { return false; }
-        var layers = m.getLayers() || [];
-        for (var i = 0; i < layers.length; i++) {
-            var cn = layers[i] && layers[i].CLASS_NAME ? layers[i].CLASS_NAME : '';
-            if (/Satellite/i.test(cn)) { return true; }
-        }
-    } catch (e) {
-        console.warn("mapHasSatellite failed:", e);
-    }
-    return false;
-}
+// 卫星图当前是否开着（由右上角 #btnSatellite 维护）。
+// 开着的时候不能再给地图套暗色样式，否则 amap://styles/dark 会盖到卫星瓦片上，
+// 表现就是「刚加载有影像、页面加载完变成一片灰」。
+var __satelliteOn = false;
 
 function applyTheme(isDarkMode) {
     if (!map) {
@@ -65,7 +54,8 @@ function applyTheme(isDarkMode) {
 
     // 主题只是锦上添花，任何异常都不能阻断后面加载设备
     try {
-        if (isDarkMode && !mapHasSatellite()) {
+        // 卫星开着就一律用 normal：卫星瓦片是实拍影像，套暗色只会变灰
+        if (isDarkMode && !__satelliteOn) {
             map.setMapStyle('amap://styles/dark');
         } else {
             map.setMapStyle('amap://styles/normal');
@@ -506,6 +496,19 @@ $(function() {
     $("#toolbar_traffic").click(function() {
         map.traffic();
         syncToolbarState(['traffic']);
+    });
+
+    // 右上角卫星开关：自己做的按钮，只切卫星图层可见性。
+    // 切完按当前状态重算地图样式——卫星开着必须用 normal，套暗色会把瓦片涂成灰片。
+    $('#btnSatellite').on('click', function() {
+        try {
+            map.satellite();
+            __satelliteOn = map.issatellite();
+            $(this).toggleClass('on', __satelliteOn).attr('aria-pressed', __satelliteOn ? 'true' : 'false');
+            applyTheme(darkModeMediaQuery.matches);
+        } catch (e) {
+            console.warn('切换卫星图失败:', e);
+        }
     });
 	
 	//mengqi

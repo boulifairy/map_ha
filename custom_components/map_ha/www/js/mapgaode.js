@@ -76,7 +76,15 @@ MapGaode.prototype = {
             
 			// 比例尺放右下角：左下角被设备浮层占着，放左边会跟浮层底部按钮叠在一起
 			that.map.addControl(new AMap.Scale({ position: 'RB' }));
-			that.map.addControl(new AMap.MapType());
+
+			// 卫星图层：不用高德自带 AMap.MapType 控件。
+			// 那个控件是白底方块 + 卫星缩略图，在暗色面板旁边很突兀；而且它切图层时
+			// 地图的暗色样式（amap://styles/dark）会盖到卫星瓦片上，出现「刚加载有影像、
+			// 页面加载完变成一片灰」的现象。自己做开关，卫星开着时不套暗色样式。
+			that.satelliteLayer = new AMap.TileLayer.Satellite({ zIndex: 3 });
+			that.map.add(that.satelliteLayer);
+			that.satelliteLayer.hide();
+			that.satelliteVisible = false;
 			
             //交通
             that.trafficLayer = new AMap.TileLayer.Traffic({
@@ -673,6 +681,32 @@ MapGaode.prototype = {
         this.map.zoomOut();
     },
     
+    /**
+     * 卫星图开关。flag 省略时取反。
+     * 用自己创建的 AMap.TileLayer.Satellite，hide/show 只切图层可见性，
+     * 不碰地图样式，所以不会再出现瓦片被涂灰的情况。
+     */
+    satellite: function(flag) {
+        if(null == this.map || null == this.satelliteLayer) {
+            return;
+        }
+
+        if(null == flag) {
+            flag = !this.satelliteVisible;
+        }
+
+        if(flag) {
+            this.satelliteLayer.show();
+        } else {
+            this.satelliteLayer.hide();
+        }
+        this.satelliteVisible = !!flag;
+    },
+
+    issatellite: function() {
+        return !!this.satelliteVisible;
+    },
+
     traffic: function(flag) {
         if(null == this.map) {
             return;
