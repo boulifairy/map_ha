@@ -38,6 +38,13 @@
             <option value="30d">最近 30 天</option>
             <option value="custom">自定义</option>
         </select>
+        <select id="gap" title="相邻两次定位间隔超过该值就断开，避免把两段无关行程连成直线">
+            <option value="5">断点 5 分钟</option>
+            <option value="10" selected>断点 10 分钟</option>
+            <option value="30">断点 30 分钟</option>
+            <option value="60">断点 60 分钟</option>
+            <option value="0">不断开</option>
+        </select>
         <input id="from" type="datetime-local" style="display:none">
         <input id="to" type="datetime-local" style="display:none">
         <button id="draw">查询轨迹</button>
@@ -115,7 +122,8 @@
             return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
         }
 
-        var amap = null, ready = false, line = null, key = readKey('gaodekey'), jscode = readKey('jscode');
+        var amap = null, ready = false, key = readKey('gaodekey'), jscode = readKey('jscode');
+        var trackLines = [];
         var token = getToken();
 
         function loadAmap() {
@@ -180,54 +188,84 @@
                 })
                 .then(function (data) {
                     var rows = (data && data[0]) || [];
-                    var pts = [];
+                    var raw = [];
                     rows.forEach(function (n) {
                         var a = n.attributes || {};
                         if (a.latitude === undefined || a.longitude === undefined) { return; }
                         var c = coordinateutil.gcj_encrypt(a.latitude, a.longitude);
-                        var last = pts[pts.length - 1];
-                        if (last && last[0] === c.lon && last[1] === c.lat) { return; }
-                        pts.push([c.lon, c.lat]);
+                        var last = raw[raw.length - 1];
+                        if (last && last.p[0] === c.lon && last.p[1] === c.lat) { return; }
+                        raw.push({ p: [c.lon, c.lat], t: Date.parse(n.last_updated) });
                     });
 
                     if (amap) { amap.clearMap(); }
 
-                    if (!pts.length) {
+                    if (!raw.length) {
                         statsEl.textContent = '';
                         tip('这段时间（' + iso(range[0]) + ' ~ ' + iso(range[1]) + '）没有带经纬度的记录，共 ' + rows.length + ' 条历史状态。');
                         return;
                     }
 
+                    // 相邻两次定位间隔太大时断开，避免把两段无关的行程用一条直线连起来
+                    var gapMs = parseInt(document.getElementById('gap').value, 10) * 60000;
+                    var segments = [];
+                    var current = [raw[0].p];
+                    for (var i = 1; i < raw.length; i++) {
+                        var dt = raw[i].t - raw[i - 1].t;
+                        if (gapMs > 0 && dt > gapMs) {
+                            segments.push(current);
+                            current = [];
+                        }
+                        current.push(raw[i].p);
+                    }
+                    segments.push(current);
+
                     var dist = 0;
-                    for (var i = 1; i < pts.length; i++) { dist += haversine(pts[i - 1], pts[i]); }
-
-                    line = new AMap.Polyline({
-                        path: pts,
-                        strokeColor: '#1a73e8',
-                        strokeWeight: 5,
-                        strokeOpacity: 0.9,
-                        lineJoin: 'round',
-                        showDir: true,
-                        zIndex: 50
+                    var lines = [];
+                    segments.forEach(function (seg) {
+                        if (seg.length < 2) { return; }
+                        for (var k = 1; k < seg.length; k++) { dist += haversine(seg[k - 1], seg[k]); }
+                        var pl = new AMap.Polyline({
+                            path: seg,
+                            strokeColor: '#1a73e8',
+                            strokeWeight: 5,
+                            strokeOpacity: 0.9,
+                            lineJoin: 'round',
+                            showDir: true,
+                            zIndex: 50
+                        });
+                        amap.add(pl);
+                        lines.push(pl);
                     });
-                    amap.add(line);
 
-                    amap.add(new AMap.Marker({
-                        position: pts[0], zIndex: 60,
-                        label: { content: '起点', direction: 'top' }
-                    }));
-                    amap.add(new AMap.Marker({
-                        position: pts[pts.length - 1], zIndex: 60,
-                        label: { content: '终点', direction: 'top' }
-                    }));
+                    // 单点的段（设备停着没动）补一个点标记，不然会隐形
+                    segments.forEach(function (seg) {
+                        if (seg.length !== 1) { return; }
+                        amap.add(new AMap.CircleMarker({
+                            center: seg[0], radius: 4, strokeColor: '#fff', strokeWeight: 1,
+                            fillColor: '#1a73e8', fillOpacity: 0.9, zIndex: 55
+                        }));
+                    });
 
-                    amap.setFitView([line], false, [60, 60, 120, 60]);
+                    var first = raw[0].p;
+                    var lastP = raw[raw.length - 1].p;
+                    amap.add(new AMap.Marker({ position: first, zIndex: 60, label: { content: '起点', direction: 'top' } }));
+                    amap.add(new AMap.Marker({ position: lastP, zIndex: 60, label: { content: '终点', direction: 'top' } }));
 
-                    statsEl.textContent = '坐标点 ' + pts.length + ' 个，里程约 ' +
-                        (dist >= 1000 ? (dist / 1000).toFixed(2) + ' km' : Math.round(dist) + ' 米');
+                    amap.setFitView(lines.length ? lines : [new AMap.Marker({ position: lastP })], false, [60, 60, 120, 60]);
+                    trackLines = lines;
 
-                    if (pts.length === 1) {
+                    var span = raw.length > 1 ? (raw[raw.length - 1].t - raw[0].t) / 60000 : 0;
+                    var avgGap = raw.length > 1 ? span / (raw.length - 1) : 0;
+                    statsEl.textContent = '坐标点 ' + raw.length + ' 个，分 ' + segments.length + ' 段，里程约 ' +
+                        (dist >= 1000 ? (dist / 1000).toFixed(2) + ' km' : Math.round(dist) + ' 米') +
+                        '，平均间隔 ' + (avgGap >= 1 ? avgGap.toFixed(1) + ' 分钟' : Math.round(avgGap * 60) + ' 秒');
+
+                    if (raw.length === 1) {
                         tip('这个设备在该时间段内只有 1 个位置，没有移动，所以看不到线，只有位置点。');
+                    } else if (segments.length > 3) {
+                        tip('这段数据里有 ' + segments.length + ' 段被断开（相邻定位间隔超过阈值），说明设备中途长时间没有上报，'
+                            + '所以看到的是几段独立的线，不是一条连续的行程。把“断点”调大可以看到更连贯的连接。');
                     }
                 })
                 .catch(function (e) {
@@ -243,8 +281,9 @@
         };
         document.getElementById('draw').onclick = draw;
         document.getElementById('fit').onclick = function () {
-            if (amap && line) { amap.setFitView([line], false, [60, 60, 120, 60]); }
+            if (amap && trackLines.length) { amap.setFitView(trackLines, false, [60, 60, 120, 60]); }
         };
+        document.getElementById('gap').onchange = draw;
 
         if (!token) {
             tip('拿不到 HA 令牌：请在已登录 HomeAssistant 的同一个浏览器、同一域名下打开本页。');

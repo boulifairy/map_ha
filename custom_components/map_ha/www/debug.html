@@ -231,16 +231,16 @@
                     var seen = {};
                     var distinct = 0;
                     var dist = 0;
+                    var prev = null;
                     rows.forEach(function (n) {
                         var at = n.attributes || {};
                         if (at.latitude === undefined || at.longitude === undefined) { return; }
                         var k = at.longitude + ',' + at.latitude;
                         if (!seen[k]) { seen[k] = 1; distinct++; }
+                        if (prev) { dist += haversine(prev.lat, prev.lon, at.latitude, at.longitude); }
+                        prev = { lat: at.latitude, lon: at.longitude };
                         pts.push([at.longitude, at.latitude]);
                     });
-                    for (var j = 1; j < pts.length; j++) {
-                        dist += haversine(pts[j - 1], pts[j]);
-                    }
                     var mark = dist > 100 ? '🚗' : '  ';
                     log('   ' + mark + ' ' + s.entity_id + '：记录 ' + rows.length + ' 条，不同坐标点 ' +
                         distinct + ' 个，里程约 ' + Math.round(dist) + ' 米');
