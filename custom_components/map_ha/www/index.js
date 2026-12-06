@@ -134,40 +134,43 @@ $(function() {
 	}
 	__setTrackRange(new Date(Date.now() - 24 * 3600 * 1000), new Date());
 
-	if (window.layui) {
-		layui.use('laydate', function () {
-			var laydate = layui.laydate;
-			laydate.render({
-				elem: '#trackRange',
-				type: 'date',
-				range: '~',
-				value: __fmtD(window.trackRangeFrom) + ' ~ ' + __fmtD(window.trackRangeTo),
-				shortcuts: [
-					{ text: '今天', value: function () { return __shortcutRange('today'); } },
-					{ text: '昨天', value: function () { return __shortcutRange('yesterday'); } },
-					{ text: '前天', value: function () { return __shortcutRange('before'); } },
-					{ text: '大前天', value: function () { return __shortcutRange('before2'); } },
-					{ text: '本周', value: function () { return __shortcutRange('week'); } },
-					{ text: '上周', value: function () { return __shortcutRange('lastweek'); } },
-					{ text: '本月', value: function () { return __shortcutRange('month'); } },
-					{ text: '上月', value: function () { return __shortcutRange('lastmonth'); } },
-					{ text: '本年', value: function () { return __shortcutRange('year'); } },
-					{ text: '上年', value: function () { return __shortcutRange('lastyear'); } }
-				],
-				done: function (v) {
-					var parts = (v || '').split('~');
-					if (parts.length < 2) { return; }
-					__setTrackRange(new Date(parts[0].trim() + 'T00:00:00'), new Date(parts[1].trim() + 'T00:00:00'));
-				}
-			});
-		});
+	// 时间范围：自绘浮层（不依赖 laydate），点开是两个日期框 + 一排快捷范围
+	function __syncPopInputs() {
+		$('#rpFrom').val(__fmtD(window.trackRangeFrom));
+		$('#rpTo').val(__fmtD(window.trackRangeTo));
+	}
+	__syncPopInputs();
+
+	function __applyPopRange() {
+		var a = $('#rpFrom').val(), b = $('#rpTo').val();
+		if (!a || !b) { return; }
+		__setTrackRange(new Date(a + 'T00:00:00'), new Date(b + 'T00:00:00'));
+		$('#rangePop').hide();
 	}
 
+	$('#trackRange').on('click', function (e) {
+		e.stopPropagation();
+		__syncPopInputs();
+		$('#rangePop').toggle();
+	});
+	$('#rangePop').on('click', function (e) { e.stopPropagation(); });
+	$('#rangePop .dl-pop-quick button').on('click', function () {
+		var r = __shortcutRange($(this).attr('data-p'));
+		$('#rpFrom').val(__fmtD(r[0]));
+		$('#rpTo').val(__fmtD(r[1]));
+		__applyPopRange();
+	});
+	$('#rpOk').on('click', __applyPopRange);
+	$(document).on('click', function () { $('#rangePop').hide(); });
 	// 轨迹方式：驾车/骑行/步行（历史点本身没有交通方式，这里决定轨迹的颜色、图标和回放速度）
 	window.trackMode = 'drive';
 	$('#cbTrackMode').on('change', function () {
 		window.trackMode = this.value || 'drive';
-		showAuthTip('轨迹方式已切到「' + (this.value === 'walk' ? '步行' : this.value === 'bike' ? '骑行' : '驾车') + '」，点一次“显示运动轨迹”按新方式重画。');
+		// 正在看轨迹时切方式，直接按新方式重画一次
+		if ($('#btnQuery').linkbutton('options').text == txtTrackHide[lang]) {
+			$('#btnQuery').linkbutton({ text: txtTrackShow[lang] });
+			$('#btnQuery').click();
+		}
 	});
 	
 	$('#btnQuery').linkbutton({text:txtTrackShow[lang]});
@@ -421,10 +424,22 @@ $(function() {
 			}
 			{
 				$('#btnQuery').linkbutton({text:txtTrackHide[lang]});
+				$('#dlStatus').text('查询中…');
 				var arr = getLocationData(rows["id"]);
+				window.__mapHaTrackInfo = null;
 				map.query(arr,true);
 				trackBtnShow();
 
+				// 把这次画了多少东西回显出来，避免"点了没反应"没法判断
+				var info = window.__mapHaTrackInfo;
+				if (!info) {
+					$('#dlStatus').text('取到 ' + (arr ? arr.length : 0) + ' 条记录，但绘制没有返回状态');
+				} else if (!info.points) {
+					$('#dlStatus').text('取到 ' + info.rows + ' 条历史，0 个坐标点');
+				} else {
+					$('#dlStatus').text('坐标点 ' + info.points + '，分 ' + info.segs + ' 段，里程约 ' +
+						(info.dist >= 1000 ? (info.dist / 1000).toFixed(2) + ' km' : Math.round(info.dist) + ' 米'));
+				}
 			}
 			
         } else {

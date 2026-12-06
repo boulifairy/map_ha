@@ -162,6 +162,9 @@ MapGaode.prototype = {
 		var that = this;
         //var cCoordinate = coordinate;
 
+		// 供面板回显：这次到底画了多少东西
+		window.__mapHaTrackInfo = { rows: (coordinate || []).length, points: 0, segs: 0, dist: 0 };
+
 		// 重新查询前先清掉上一次的轨迹，否则会一层层叠上去
 		try {
 			if (that.trackPlaybackLayer) { that.map.remove(that.trackPlaybackLayer); that.trackPlaybackLayer = null; }
@@ -241,10 +244,21 @@ MapGaode.prototype = {
 			segs.push(cur);
 
 			that.trackPlaybackLineArr = [];
+			var dist = 0;
+			var __distOf = function (lat1, lon1, lat2, lon2) {
+				var R = 6371000, rad = Math.PI / 180;
+				var dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+				var x = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+					Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+				return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+			};
 			$.each(segs, function (si, seg) {
 				if (seg.length < 2) { return; }
 				var segPath = [];
 				$.each(seg, function (k, it) { segPath.push(new AMap.LngLat(it.p[0], it.p[1])); });
+				for (var k = 1; k < seg.length; k++) {
+					dist += __distOf(seg[k - 1].p[1], seg[k - 1].p[0], seg[k].p[1], seg[k].p[0]);
+				}
 				that.trackPlaybackLineArr.push(new AMap.Polyline({
 					map: that.map,
 					path: segPath,
@@ -253,6 +267,7 @@ MapGaode.prototype = {
 					zIndex : 111
 				}));
 			});
+			window.__mapHaTrackInfo = { rows: coordinate.length, points: cCoordinate.length, segs: segs.length, dist: dist };
 			// 单点段补个圆点，否则只有一个位置时地图上看不到东西
 			$.each(segs, function (si, seg) {
 				if (seg.length !== 1) { return; }
