@@ -119,3 +119,64 @@ body,
     color: #1a73e8;
     text-decoration: none;
 }
+
+/* ===== 设备列表浮窗：半透明浮层 + 内部不出滚动条 ===== */
+#deviceListWin {
+    border-radius: 14px !important;
+    border: 1px solid rgba(255, 255, 255, .55) !important;
+    background: rgba(255, 255, 255, .72) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    backdrop-filter: blur(16px) saturate(150%);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
+    overflow: hidden;
+}
+#deviceListWin .window-header {
+    border-radius: 14px 14px 0 0;
+    background: rgba(255, 255, 255, .38) !important;
+    border-bottom: 1px solid rgba(0, 0, 0, .06);
+    padding: 6px 10px;
+}
+#deviceListWin .window-body {
+    background: transparent !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+.dl-wrap {
+    display: flex; flex-direction: column; height: 100%;
+    padding: 8px; box-sizing: border-box; gap: 8px;
+}
+.dl-grid-box { flex: 1 1 auto; min-height: 0; }
+.dl-grid-box .datagrid-wrap { border-radius: 10px; overflow: hidden; border: 1px solid rgba(0,0,0,.07); }
+.dl-tools { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; }
+.dl-row { display: flex; align-items: center; gap: 6px; }
+.dl-lbl { font-size: 12px; color: #666; white-space: nowrap; }
+.dl-select, .dl-range {
+    height: 28px; border: 1px solid #dcdce2; border-radius: 8px;
+    background: rgba(255, 255, 255, .85); font-size: 12px; padding: 0 8px; color: #222;
+}
+.dl-select { width: 74px; }
+.dl-range { flex: 1 1 auto; min-width: 0; cursor: pointer; }
+.dl-mini {
+    height: 28px; line-height: 26px; padding: 0 9px; font-size: 12px; color: #1a73e8;
+    text-decoration: none; border: 1px solid #cfe0ff; border-radius: 8px;
+    background: rgba(255, 255, 255, .7); white-space: nowrap;
+}
+.dl-anim { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#deviceListWin .l-btn { border-radius: 8px !important; height: 28px; }
+#deviceListWin .l-btn-left, #deviceListWin .l-btn-text { line-height: 28px; font-size: 12px; }
+
+@media (prefers-color-scheme: dark) {
+    #deviceListWin {
+        background: rgba(26, 26, 32, .74) !important;
+        border: 1px solid rgba(255, 255, 255, .10) !important;
+    }
+    #deviceListWin .window-header { background: rgba(255, 255, 255, .05) !important; }
+    #deviceListWin .window-header .panel-title { color: #e8e8ea; }
+    .dl-lbl { color: #a8a8b0; }
+    .dl-select, .dl-range {
+        background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .15); color: #eee;
+    }
+    .dl-mini { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .15); color: #8ab4f8; }
+    .dl-grid-box .datagrid-wrap { border-color: rgba(255, 255, 255, .10); }
+}

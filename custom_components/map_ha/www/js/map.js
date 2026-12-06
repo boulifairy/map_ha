@@ -98,6 +98,10 @@ Map.prototype = {
             $('#deviceListWin').window('close');
         } else {
             $('#deviceListWin').window('open');
+            // 面板是 flex 布局，打开后让 datagrid 按容器重新量一次高度，避免表格塌成 0 或冒出滚动条
+            setTimeout(function () {
+                try { $('#deviceListGrid').datagrid('resize'); } catch (e) { }
+            }, 50);
         }
     },
             

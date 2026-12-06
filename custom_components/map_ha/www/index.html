@@ -16,18 +16,18 @@
     <link rel="stylesheet" type="text/css" href="easyui/themes/default/easyui.css">
     <link rel="stylesheet" type="text/css" href="easyui/themes/icon.css">
     
-    <script src="config.js?v=2026.12.22"></script>
-    <script src="js/utils.js?v=2026.12.22"></script>
-	<script src="js/language.js?v=2026.12.22"></script>
-    <script src="js/layui.js?v=2026.12.22"></script>
-    <link rel="stylesheet" href="css/laydate.css?v=2026.12.22">
+    <script src="config.js?v=2026.12.23"></script>
+    <script src="js/utils.js?v=2026.12.23"></script>
+	<script src="js/language.js?v=2026.12.23"></script>
+    <script src="js/layui.js?v=2026.12.23"></script>
+    <link rel="stylesheet" href="css/laydate.css?v=2026.12.23">
     
-    <script src="js/dock.js?v=2026.12.22"></script>
+    <script src="js/dock.js?v=2026.12.23"></script>
     <link rel="stylesheet" href='css/dock.css'/>
     
-    <script src="js/map.js?v=2026.12.22"></script>
+    <script src="js/map.js?v=2026.12.23"></script>
     <link rel="stylesheet" href='css/map.css'/>
-    <script src="js/coordinateutil.js?v=2026.12.22"></script>
+    <script src="js/coordinateutil.js?v=2026.12.23"></script>
 	
 	<script type="text/javascript">
 		if (typeof GaodeMapjscode!=="undefined" && GaodeMapjscode!="") {
@@ -50,8 +50,8 @@
     <script src="https://webapi.amap.com/ui/1.0/main.js"></script>
 	
     
-    <script src="js/mapgaode.js?v=2026.12.22"></script>
-    <script src="js/mapbaidu.js?v=2026.12.22"></script>
+    <script src="js/mapgaode.js?v=2026.12.23"></script>
+    <script src="js/mapbaidu.js?v=2026.12.23"></script>
     
     <style type="text/css">
         #authTip {
@@ -74,52 +74,63 @@
 
 <body>
     <div id="authTip"></div>
-    <script src="index.js?v=2026.12.22"></script>
+    <script src="index.js?v=2026.12.23"></script>
     <script type="text/javascript">
     </script>
 
     <div id="mapContainer" class="mapContainer">
-        <div id="deviceListWin" class="easyui-window" title="Device List" 
-            style="width:300px;height:530px;left:10px;top:10px;line-height:28px;"
+        <div id="deviceListWin" class="easyui-window" title="设备列表"
+            style="width:344px;height:604px;left:10px;top:10px;"
             data-options="iconCls:'icon-man',modal:false,minimizable:false,maximizable:false,closed:true">
-            <table id="deviceListGrid" class="easyui-datagrid" style="width:100%;height:70%;"
-            data-options="selectOnCheck:false,checkOnSelect:false,rownumbers:false,singleSelect:true">
-                <thead>
-                    <tr>
-                        <th data-options="field:'ck',checkbox:true,width:10"></th>
-                        <th data-options="field:'id',width:90,hidden:true">ID</th>
-                        <th data-options="field:'name',width:120">Name</th>
-                        <th data-options="field:'lon',width:30,hidden:true">lon</th>
-                        <th data-options="field:'lat',width:30,hidden:true">lat</th>
-                        <th data-options="field:'state',width:120">State</th>
-						<th data-options="field:'state_r',width:120,hidden:true">State_r</th>
-                    </tr>
-                </thead>
-            </table>
-			&nbsp;<a id="btnBackhome" href="#" class="easyui-linkbutton" data-options="iconCls:'icon-search'"></a>
-			&nbsp;<select id="cbBackhome" class="easyui-combobox" name="cbBackhome" style="width:63;" data-options="valueField:'id', textField:'text',editable:false">
-				</select>
-			<br>
-			&nbsp;<span style="color:#666">轨迹方式</span>
-			<select id="cbTrackMode" style="width:80px;">
-				<option value="drive">驾车</option>
-				<option value="bike">骑行</option>
-				<option value="walk">步行</option>
-			</select>
-			<br>
-			<div style="padding:0 4px 8px 4px">
-				<input id="trackRange" readonly placeholder="选择时间范围" style="width:240px;height:28px;line-height:28px;padding:0 8px;border:1px solid #c6c6c6;border-radius:6px;font-size:12px;cursor:pointer;background:#fff;">
-			</div>
-			
-			&nbsp;<a id="btnQuery" href="#" class="easyui-linkbutton" data-options="iconCls:'icon-search'"></a>
-			<br>
-			&nbsp;<a id="btnDrawStart" href="#" class="easyui-linkbutton"></a>
-			&nbsp;<a id="btnDrawPause" href="#" class="easyui-linkbutton"></a>
-			&nbsp;<a id="btnDrawResume" href="#" class="easyui-linkbutton"></a>
-			&nbsp;<a id="btnDrawStop" href="#" class="easyui-linkbutton"></a>
-			<br>
-			&nbsp;<a id="btnOpenTrack" href="#" class="easyui-linkbutton">历史轨迹</a>
-        </div>
+            <div class="dl-wrap">
+                <div class="dl-grid-box">
+                    <table id="deviceListGrid" class="easyui-datagrid" style="width:100%;height:100%;"
+                    data-options="selectOnCheck:false,checkOnSelect:false,rownumbers:false,singleSelect:true,fitColumns:true">
+                        <thead>
+                            <tr>
+                                <th data-options="field:'ck',checkbox:true,width:22"></th>
+                                <th data-options="field:'id',width:80,hidden:true">ID</th>
+                                <th data-options="field:'name',width:150">名称</th>
+                                <th data-options="field:'lon',width:30,hidden:true">lon</th>
+                                <th data-options="field:'lat',width:30,hidden:true">lat</th>
+                                <th data-options="field:'state',width:90">状态</th>
+                                <th data-options="field:'state_r',width:120,hidden:true">State_r</th>
+                            </tr>
+                        </thead>
+                    </table>
+                </div>
+
+                <div class="dl-tools">
+                    <div class="dl-row">
+                        <a id="btnBackhome" href="#" class="easyui-linkbutton" data-options="iconCls:'icon-search'" style="flex:1"></a>
+                        <select id="cbBackhome" class="easyui-combobox" name="cbBackhome" style="width:76px;" data-options="valueField:'id', textField:'text',editable:false,panelHeight:'auto'">
+                        </select>
+                    </div>
+
+                    <div class="dl-row">
+                        <span class="dl-lbl">方式</span>
+                        <select id="cbTrackMode" class="dl-select">
+                            <option value="drive">驾车</option>
+                            <option value="bike">骑行</option>
+                            <option value="walk">步行</option>
+                        </select>
+                        <input id="trackRange" readonly class="dl-range" placeholder="选择时间范围">
+                    </div>
+
+                    <div class="dl-row">
+                        <a id="btnQuery" href="#" class="easyui-linkbutton" data-options="iconCls:'icon-search'" style="flex:1"></a>
+                        <a id="btnOpenTrack" href="#" class="dl-mini">历史页</a>
+                    </div>
+
+                    <div class="dl-row dl-anim">
+                        <a id="btnDrawStart" href="#" class="easyui-linkbutton"></a>
+                        <a id="btnDrawPause" href="#" class="easyui-linkbutton"></a>
+                        <a id="btnDrawResume" href="#" class="easyui-linkbutton"></a>
+                        <a id="btnDrawStop" href="#" class="easyui-linkbutton"></a>
+                    </div>
+                </div>
+            </div>
+        </div>    </div>
     </div>
     <div id="dock">
         <img id="toolbar_zoomin" src="images/toolbar_zoomin_disable.png" width="32">
