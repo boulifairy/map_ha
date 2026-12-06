@@ -3,8 +3,8 @@
  *
  * 这个文件只负责「名单 + 卡片外壳」这一块 UI，不碰地图：
  *     - 维护 rows（每行：id / name / state / checked / cat）
- *     - 分类页签（全部 / 人员 / 设备 / 区域）、搜索过滤、勾选圆点、点行选中
- *     - 全选 / 取消全选（只作用于当前分类里能看到的行）
+ *     - 分类页签（人员 / 设备 / 区域）、搜索过滤、勾选圆点、点行选中
+ *     - 标题旁的「总勾选」：一勾全选、再勾全不选（只作用于当前页签里能看到的行）
  *     - 右下角拖动柄改宽高（尺寸存 localStorage 的 map_ha.panel）
  *     - 对外暴露 window.DL，供 index.js 和 js/map.js 调用
  *
@@ -20,7 +20,7 @@
  *     getSelected()             取当前选中行
  *     getChecked()              取所有勾选的行
  *     setSelected(id)           设置选中行（会重绘画）
- *     setCat(cat)               切分类页签
+ *     setCat(cat)               切分类页签（person / device / zone）
  *     getValue(id, col)         读某一行的某个字段
  *     updateRow(id, patch)      局部更新一行
  *     insertRow(index, data)    插入一行（默认勾选）
@@ -36,11 +36,7 @@
     var selectedId = null;  // 当前选中的行 id
     var opts = {};          // init 时传进来的回调
     var keyword = '';       // 搜索框内容
-    var curCat = 'all';     // 当前页签：all / person / device / zone
-
-    // 页签顺序与标题（渲染分组标题时也用这份表）
-    var CAT_ORDER = ['person', 'device', 'zone'];
-    var CAT_LABEL = { person: '人员', device: '设备', zone: '区域' };
+    var curCat = 'device';  // 当前页签：person / device / zone，默认看设备
 
     // 面板尺寸：最小 / 最大约束，以及底部给比例尺和工具条留的空白
     var MIN_W = 268, MIN_H = 340, BOTTOM_GAP = 76, SIDE_GAP = 24;
@@ -90,7 +86,7 @@
         var out = [];
         for (var i = 0; i < rows.length; i++) {
             var r = rows[i];
-            if (curCat !== 'all' && catOf(r) !== curCat) { continue; }
+            if (catOf(r) !== curCat) { continue; }
             if (kw) {
                 var nm = String(r.name || r.id).toLowerCase();
                 var st = String(r.state || '').toLowerCase();
@@ -121,41 +117,31 @@
     /**
      * 重绘列表。
      * 整段 innerHTML 重建（几十行以内性能足够，代码也简单）；
-     * 「全部」页签下按 人员 / 设备 / 区域 分小标题，其它页签不显示小标题。
+     * 只渲染当前页签 + 搜索条件匹配的行。
      */
     function render() {
         var list = el('dlpList');
         if (!list) { return; }
         var vis = visibleRows();
         var html = '';
-
-        if (curCat === 'all') {
-            for (var c = 0; c < CAT_ORDER.length; c++) {
-                var cat = CAT_ORDER[c];
-                var part = vis.filter(function (r) { return catOf(r) === cat; });
-                if (!part.length) { continue; }
-                html += '<div class="dlp-grp">' + CAT_LABEL[cat] + '<span>' + part.length + '</span></div>';
-                for (var i = 0; i < part.length; i++) { html += rowHtml(part[i]); }
-            }
-        } else {
-            for (var j = 0; j < vis.length; j++) { html += rowHtml(vis[j]); }
-        }
+        for (var j = 0; j < vis.length; j++) { html += rowHtml(vis[j]); }
 
         if (!html) {
             html = '<div class="dlp-st" style="padding:16px 10px 18px">没有匹配的条目</div>';
         }
         list.innerHTML = html;
 
-        // 顶部计数：显示当前分类可见数量 / 总数
+        // 顶部计数：当前页签可见数量
         var cnt = el('dlpCnt');
-        if (cnt) { cnt.textContent = curCat === 'all' ? rows.length : vis.length; }
+        if (cnt) { cnt.textContent = vis.length; }
 
-        // 全选按钮文案：当前可见的都已经勾上时显示「取消全选」
+        // 标题旁的总勾选：全勾上=对勾，全没勾=空，部分勾上=半勾（.part）
         var all = el('dlpCheckAll');
         if (all) {
             var withChk = vis.filter(function (r) { return r.chk !== false; });
-            var allOn = withChk.length > 0 && withChk.every(function (r) { return r.checked; });
-            all.textContent = allOn ? '取消全选' : '全选';
+            var onCount = withChk.filter(function (r) { return r.checked; }).length;
+            all.classList.toggle('on', withChk.length > 0 && onCount === withChk.length);
+            all.classList.toggle('part', onCount > 0 && onCount < withChk.length);
         }
     }
 
@@ -314,7 +300,7 @@
 
         /** 切分类页签，同步按钮上的 .on */
         setCat: function (cat) {
-            curCat = cat || 'all';
+            curCat = cat || 'device';
             var tabs = el('dlpTabs');
             if (tabs) {
                 var bs = tabs.querySelectorAll('button[data-cat]');
@@ -357,7 +343,7 @@
         /**
          * 全选 / 全不选。
          * 不传参数时自动取反：当前可见的都已勾上就全部取消，否则全部勾上。
-         * 只影响当前页签 + 搜索条件下可见、且带勾选框的行。
+         * 只影响当前页签 + 搜索条件下可见、且带勾选框的行；区域行没有勾选框，不参与。
          */
         checkAll: function (checked) {
             var vis = visibleRows().filter(function (r) { return r.chk !== false; });

@@ -3,11 +3,11 @@
  *
  * 结构（对应 index.html 里的 #deviceListWin）：
  *   .dlp                 卡片外壳：绝对定位左上角，默认 318×600，右下角可拖动改尺寸
- *   .dlp-head            标题行：标题 / 条数 / 版本号 / 关闭按钮
- *   .dlp-tabs            分类页签（全部 / 人员 / 设备 / 区域）+ 全选按钮
+ *                        （底色很淡 + backdrop-filter，做成毛玻璃效果）
+ *   .dlp-head            标题行：总勾选框 / 标题 / 条数 / 版本号 / 关闭按钮
+ *   .dlp-tabs            分类页签（人员 / 设备 / 区域）
  *   .dlp-search          搜索框
  *   .dlp-list            名单滚动区（滚动条隐藏）
- *     .dlp-grp           分组小标题（只在「全部」页签下出现）
  *     .dlp-item          一行：勾选圆点 + 头像 + 名称/状态
  *       .dlp-chk         勾选圆点（控制是否在地图上显示）
  *       .dlp-chk-sp      没有勾选框的行（区域）用的等宽占位
@@ -41,14 +41,16 @@
     flex-direction: column;
     border-radius: 18px;
     overflow: hidden;
-    background: rgba(28, 28, 33, .86);
-    -webkit-backdrop-filter: blur(22px) saturate(150%);
-    backdrop-filter: blur(22px) saturate(150%);
-    border: 1px solid rgba(255, 255, 255, .08);
-    box-shadow: 0 14px 38px rgba(0, 0, 0, .45);
+    /* 玻璃质感：底色只给一点点浓度，靠 backdrop-filter 把地图模糊成大色块 */
+    background: rgba(26, 26, 31, .55);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    backdrop-filter: blur(30px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, .14);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .12);
     color: #e9e9ef;
     font: 13px/1.45 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
     box-sizing: border-box;
+    container-type: inline-size;   /* 供下面的 @container 判断卡片有多宽 */
 }
 
 .dlp * { box-sizing: border-box; }
@@ -88,7 +90,7 @@
 }
 .dlp-x:hover { opacity: 1; background: rgba(255, 255, 255, .1); }
 
-/* ===== 分类页签（全部 / 人员 / 设备 / 区域 + 全选） ===== */
+/* ===== 分类页签（人员 / 设备 / 区域） ===== */
 .dlp-tabs {
     flex: 0 0 auto;
     display: flex;
@@ -114,21 +116,27 @@
     color: #cfe0ff;
     opacity: 1;
 }
-/* 全选按钮：独立放在页签右边，宽度按文字自适应 */
-.dlp-tabs > button.dlp-all {
-    flex: 0 0 auto;
-    margin-left: 2px;
-    height: 26px;
-    padding: 0 8px;
-    border: 1px solid rgba(255, 255, 255, .14);
-    border-radius: 8px;
+/* 总勾选：跟每行前面的圆点同款，放在标题左边 */
+.dlp-chk-all { margin-right: 2px; }
+/* 部分勾选（有勾有不勾）：中间一个小方块，看不出全选状态时不误导 */
+.dlp-chk.part {
+    border-color: rgba(255, 255, 255, .45);
     background: transparent;
-    color: inherit;
-    font-size: 11.5px;
-    opacity: .8;
-    cursor: pointer;
+    color: transparent;
+    position: relative;
 }
-.dlp-tabs > button.dlp-all:hover { background: rgba(255, 255, 255, .1); opacity: 1; }
+.dlp-chk.part::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    margin: -4px 0 0 -4px;
+    border-radius: 2px;
+    background: currentColor;
+    color: rgba(255, 255, 255, .75);
+}
 
 /* ===== 搜索框 ===== */
 .dlp-search { padding: 0 12px 8px; flex: 0 0 auto; }
@@ -157,23 +165,6 @@
     -ms-overflow-style: none;
 }
 .dlp-list::-webkit-scrollbar { width: 0; height: 0; }
-
-/* 分组小标题：只有「全部」页签下才出现，标出人员 / 设备 / 区域 */
-.dlp-grp {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 8px 3px;
-    font-size: 11px;
-    opacity: .45;
-    letter-spacing: .4px;
-}
-.dlp-grp > span {
-    padding: 0 5px;
-    border-radius: 7px;
-    background: rgba(255, 255, 255, .1);
-    font-size: 10px;
-}
 
 /* 有些行不需要勾选圆点（区域就是地图上的围栏，点了只居中），用等宽占位保持对齐 */
 .dlp-chk-sp { flex: 0 0 auto; width: 18px; height: 18px; }
@@ -286,9 +277,9 @@
     overflow: hidden;
     cursor: pointer;
 }
-/* 时间范围按钮里的两行：上=开始，下=结束（见 index.js __setTrackRange） */
-.dlp-rng-a,
-.dlp-rng-b {
+/* 时间范围按钮：窄的时候分两行（上=开始，下=结束），卡片一拉宽就自动变回一行。
+   两行的实现是「开始」块级、「结束」行内，所以窄屏自然折行；宽屏用容器查询切回行内。 */
+.dlp-rng-a {
     display: block;
     font-size: 11.5px;
     line-height: 15px;
@@ -296,7 +287,22 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.dlp-rng-b { opacity: .6; }
+.dlp-rng-b {
+    display: inline;
+    font-size: 11.5px;
+    line-height: 15px;
+    white-space: nowrap;
+    opacity: .6;
+}
+/* 宽卡片用完整日期，窄卡片用「→ 时:分」短版本 */
+.dlp-rng-full { display: none; }
+/* 卡片内宽够 420px 时，起止时间并成一行，并显示完整日期 */
+@container (min-width: 420px) {
+    .dlp-rng-a { display: inline; }
+    .dlp-rng-full { display: inline; }
+    .dlp-rng-short { display: none; }
+    .dlp-pill { text-align: center; }
+}
 .dlp-pill:hover { background: rgba(255, 255, 255, .14); }
 
 /* 方形图标按钮（独立页面打开 / 播放控制）：svg 与文字都用 currentColor 上色 */
@@ -365,16 +371,27 @@
     cursor: pointer;
 }
 .dlp-ghost:hover { background: rgba(255, 255, 255, .08); opacity: 1; }
+/* 下拉框：color-scheme 让浏览器把原生弹出的选项列表也画成深色，
+   否则会出现白底浅字的一闪一闪、看不清选项（Windows 上尤其明显） */
 .dlp-sel {
     flex: 0 0 auto;
     width: 72px;
     height: 30px;
     border: none;
     border-radius: 9px;
-    background: rgba(255, 255, 255, .08);
+    background: rgba(255, 255, 255, .1);
     color: inherit;
     font-size: 12px;
     padding: 0 6px;
+    color-scheme: dark;
+    outline: none;
+    cursor: pointer;
+}
+.dlp-sel:hover { background: rgba(255, 255, 255, .16); }
+.dlp-sel option {
+    background: #23232a;
+    color: #e9e9ef;
+    font-size: 12.5px;
 }
 
 /* ===== 右下角拖拽柄：改宽高，样式是三道斜线，鼠标悬停变亮 ===== */
@@ -453,10 +470,10 @@
 /* ===== 浅色系统主题：只覆盖颜色，尺寸与布局与暗色完全一致 ===== */
 @media (prefers-color-scheme: light) {
     .dlp {
-        background: rgba(255, 255, 255, .88);
-        border-color: rgba(0, 0, 0, .07);
+        background: rgba(255, 255, 255, .62);
+        border-color: rgba(255, 255, 255, .7);
         color: #1b1b1f;
-        box-shadow: 0 12px 34px rgba(0, 0, 0, .16);
+        box-shadow: 0 18px 46px rgba(0, 0, 0, .18), inset 0 1px 0 rgba(255, 255, 255, .8);
     }
     .dlp-cnt { background: rgba(0, 0, 0, .07); }
     .dlp-search input { background: rgba(0, 0, 0, .05); }
@@ -465,15 +482,14 @@
     .dlp-item:hover { background: rgba(0, 0, 0, .05); }
     .dlp-item.sel { background: rgba(86, 148, 255, .16); }
     .dlp-chk { border-color: rgba(0, 0, 0, .22); }
+    .dlp-chk.part::after { color: rgba(0, 0, 0, .55); }
     /* ===== 底部操作区 ===== */
 .dlp-foot { background: rgba(0, 0, 0, .02); border-top-color: rgba(0, 0, 0, .06); }
     .dlp-pill, .dlp-sq, .dlp-sel { background: rgba(0, 0, 0, .06); }
     .dlp-pill:hover, .dlp-sq:hover { background: rgba(0, 0, 0, .1); }
     .dlp-tabs > button[data-cat] { background: rgba(0, 0, 0, .05); }
     .dlp-tabs > button[data-cat].on { background: rgba(86, 148, 255, .2); color: #1c4fa8; }
-    .dlp-tabs > button.dlp-all { border-color: rgba(0, 0, 0, .16); }
-    .dlp-grp > span { background: rgba(0, 0, 0, .08); }
-    .dlp-mod { border-color: rgba(0, 0, 0, .1); background: rgba(0, 0, 0, .02); }
+    .dlp-mod { border-color: rgba(0, 0, 0, .1); background: rgba(255, 255, 255, .35); }
     .dlp-main.act { background: rgba(0, 0, 0, .1); }
     .dlp-ghost { border-color: rgba(0, 0, 0, .16); }
     .dlp-ghost:hover { background: rgba(0, 0, 0, .05); }

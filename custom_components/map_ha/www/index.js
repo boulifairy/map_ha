@@ -20,7 +20,7 @@
  *          遇到白屏先看这一行，再看页面顶部红条（#authTip）里的具体原因。
  */
 
-var MAPHA_VERSION = '1.0.9';
+var MAPHA_VERSION = '1.0.10';
 
 var map = new Map();
 var homePoint = null;
@@ -170,12 +170,14 @@ $(function() {
 	function __setTrackRange(from, to, keepTime) {
 		window.trackRangeFrom = keepTime ? new Date(from) : __dayStart(from);
 		window.trackRangeTo = keepTime ? new Date(to) : __dayEnd(to);
-		// 卡片上的范围文字分两行写：第一行开始、第二行结束，同一天时第二行只写时间。
-		// 这样一行装得下完整时分，又不会把按钮撑得很宽。
+		// 卡片上的范围文字：窄卡片分两行（开始 / 结束），卡片拉宽后由 CSS 容器查询并成一行。
+		// 同一天时给一份只写时间的短版本，宽窄两种情况都用得上。
 		var a = __fmtDT(window.trackRangeFrom), b = __fmtDT(window.trackRangeTo);
 		var sameDay = a.slice(0, 5) === b.slice(0, 5);
-		$('#trackRange').html('<span class="dlp-rng-a">' + a + '</span>' +
-			'<span class="dlp-rng-b">→ ' + (sameDay ? b.slice(6) : b) + '</span>');
+		$('#trackRange').html(
+			'<span class="dlp-rng-a">' + a + '</span>' +
+			'<span class="dlp-rng-b dlp-rng-full">→ ' + b + '</span>' +
+			'<span class="dlp-rng-b dlp-rng-short">→ ' + (sameDay ? b.slice(6) : b) + '</span>');
 	}
 	/** 格式化成「MM-DD HH:mm」，给卡片上的范围文字用 */
 	function __fmtDT(d) {

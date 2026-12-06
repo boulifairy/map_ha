@@ -27,18 +27,18 @@
     <script src="js/jquery-1.12.4.min.js"></script>
     
     
-    <script src="config.js?v=1.0.9"></script>
-    <script src="js/utils.js?v=1.0.9"></script>
-	<script src="js/language.js?v=1.0.9"></script>
+    <script src="config.js?v=1.0.10"></script>
+    <script src="js/utils.js?v=1.0.10"></script>
+	<script src="js/language.js?v=1.0.10"></script>
     
-    <script src="js/dock.js?v=1.0.9"></script>
+    <script src="js/dock.js?v=1.0.10"></script>
     <link rel="stylesheet" href='css/dock.css'/>
     
-    <script src="js/map.js?v=1.0.9"></script>
+    <script src="js/map.js?v=1.0.10"></script>
     <link rel="stylesheet" href='css/map.css'/>
-    <link rel="stylesheet" href='css/panel.css?v=1.0.9'/>
-    <script src="js/panel.js?v=1.0.9"></script>
-    <script src="js/coordinateutil.js?v=1.0.9"></script>
+    <link rel="stylesheet" href='css/panel.css?v=1.0.10'/>
+    <script src="js/panel.js?v=1.0.10"></script>
+    <script src="js/coordinateutil.js?v=1.0.10"></script>
 	
 	<script type="text/javascript">
 		if (typeof GaodeMapjscode!=="undefined" && GaodeMapjscode!="") {
@@ -61,8 +61,8 @@
     <script src="https://webapi.amap.com/ui/1.0/main.js"></script>
 	
     
-    <script src="js/mapgaode.js?v=1.0.9"></script>
-    <script src="js/mapbaidu.js?v=1.0.9"></script>
+    <script src="js/mapgaode.js?v=1.0.10"></script>
+    <script src="js/mapbaidu.js?v=1.0.10"></script>
     
     <style type="text/css">
         #authTip {
@@ -100,7 +100,7 @@
         if (window.console) { console.error('map_ha error', e); }
     });
     </script>
-    <script src="index.js?v=1.0.9"></script>
+    <script src="index.js?v=1.0.10"></script>
     <script type="text/javascript">
         // 版本自检：页面上的脚本和 HTML 不一致时（典型情况是服务器上残留了旧 index.js），直接说清楚
         (function () {
@@ -126,18 +126,18 @@
         <!-- 设备浮层卡片：结构见 css/panel.css 顶部注释，逻辑在 js/panel.js（window.DL） -->
     <div id="deviceListWin" class="dlp" style="display:none;">
             <div class="dlp-head">
+                <!-- 总勾选：一勾全选、再勾全不选；部分勾选时显示成半个（.part） -->
+                <button class="dlp-chk dlp-chk-all" id="dlpCheckAll" type="button" title="全选 / 取消全选">✓</button>
                 <span class="dlp-ttl">地图</span>
                 <span class="dlp-cnt" id="dlpCnt">0</span>
-                <span class="dlp-ver">v1.0.9</span>
+                <span class="dlp-ver">v1.0.10</span>
                 <button class="dlp-x" id="dlpClose" type="button" title="关闭">✕</button>
             </div>
-            <!-- 分类页签 + 全选：分类由 js/panel.js 按行的 cat 字段过滤（person / device / zone） -->
+            <!-- 分类页签：由 js/panel.js 按行的 cat 字段过滤（person / device / zone） -->
             <div class="dlp-tabs" id="dlpTabs">
-                <button type="button" data-cat="all" class="on">全部</button>
                 <button type="button" data-cat="person">人员</button>
-                <button type="button" data-cat="device">设备</button>
+                <button type="button" data-cat="device" class="on">设备</button>
                 <button type="button" data-cat="zone">区域</button>
-                <button type="button" class="dlp-all" id="dlpCheckAll" title="全选 / 取消全选当前分类">全选</button>
             </div>
             <div class="dlp-search">
                 <input id="dlpQ" type="text" placeholder="搜索名称或状态">
