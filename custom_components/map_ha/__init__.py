@@ -106,7 +106,7 @@ class MapHaAssetsView(HomeAssistantView):
         )
 
 # 侧边栏默认显示名（可在集成配置里改）
-DEFAULT_PANEL_NAME = "地图HA集成"
+DEFAULT_PANEL_NAME = "地图"
 
 SCHEMA_WEBSOCKET = websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
     {
@@ -193,6 +193,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         f"&gaodekey={quote(gaodekey, safe='')}"
         f"&jscode={quote(jscode, safe='')}"
         f"&devicetrackeridlist={quote(devicetrackeridlist, safe='')}"
+        f"&panelname={quote(panel_name, safe='')}"
         f"&v={VERSION}"
     )
 

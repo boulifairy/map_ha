@@ -20,7 +20,7 @@
  *          遇到白屏先看这一行，再看页面顶部红条（#authTip）里的具体原因。
  */
 
-var MAPHA_VERSION = '1.0.10';
+var MAPHA_VERSION = '1.0.11';
 
 var map = new Map();
 var homePoint = null;
@@ -170,14 +170,13 @@ $(function() {
 	function __setTrackRange(from, to, keepTime) {
 		window.trackRangeFrom = keepTime ? new Date(from) : __dayStart(from);
 		window.trackRangeTo = keepTime ? new Date(to) : __dayEnd(to);
-		// 卡片上的范围文字：窄卡片分两行（开始 / 结束），卡片拉宽后由 CSS 容器查询并成一行。
-		// 同一天时给一份只写时间的短版本，宽窄两种情况都用得上。
+		// 卡片上的范围文字：窄卡片竖排三行（开始 / 减号 / 结束，居中），
+		// 卡片拉宽后由 CSS 容器查询并成一行「开始 - 结束」。不用同天缩写，宽窄两边都是完整时间，免得跳变。
 		var a = __fmtDT(window.trackRangeFrom), b = __fmtDT(window.trackRangeTo);
-		var sameDay = a.slice(0, 5) === b.slice(0, 5);
 		$('#trackRange').html(
 			'<span class="dlp-rng-a">' + a + '</span>' +
-			'<span class="dlp-rng-b dlp-rng-full">→ ' + b + '</span>' +
-			'<span class="dlp-rng-b dlp-rng-short">→ ' + (sameDay ? b.slice(6) : b) + '</span>');
+			'<span class="dlp-rng-dash">-</span>' +
+			'<span class="dlp-rng-b">' + b + '</span>');
 	}
 	/** 格式化成「MM-DD HH:mm」，给卡片上的范围文字用 */
 	function __fmtDT(d) {
@@ -331,6 +330,19 @@ $(function() {
 		d.textContent = text;
 	}
 	__tag('前端 v' + MAPHA_VERSION + ' · 初始化中');
+
+	// 卡片标题：默认「地图」。集成配置里把侧边栏名字改成别的后，后端会在 URL 带 panelname，
+	// 这里跟着覆盖一次，保证「卡片标题 = 侧边栏名字」。
+	(function __applyPanelName() {
+		try {
+			var sp = new URLSearchParams(window.location.search);
+			var nm = (sp.get('panelname') || '').trim();
+			if (!nm) { return; }
+			var ttl = document.getElementById('dlpTtl');
+			if (ttl) { ttl.textContent = nm; }
+			document.title = nm;
+		} catch (e) { console.warn('panelname 解析失败:', e); }
+	})();
 
 	// 面板依赖 panel.js 提供的 DL；文件没同步或缓存对不上时给出明确提示，而不是整页黑屏
 	if (!window.DL) {

@@ -6,7 +6,7 @@
  *                        （底色很淡 + backdrop-filter，做成毛玻璃效果）
  *   .dlp-head            标题行：总勾选框 / 标题 / 条数 / 版本号 / 关闭按钮
  *   .dlp-tabs            分类页签（人员 / 设备 / 区域）
- *   .dlp-search          搜索框
+ *   .dlp-search          搜索行（左边总勾选 + 右边搜索框）
  *   .dlp-list            名单滚动区（滚动条隐藏）
  *     .dlp-item          一行：勾选圆点 + 头像 + 名称/状态
  *       .dlp-chk         勾选圆点（控制是否在地图上显示）
@@ -116,8 +116,8 @@
     color: #cfe0ff;
     opacity: 1;
 }
-/* 总勾选：跟每行前面的圆点同款，放在标题左边 */
-.dlp-chk-all { margin-right: 2px; }
+/* 总勾选：跟每行前面的圆点同款，1.0.11 起挪到搜索框左边（.dlp-search 里） */
+.dlp-chk-all { margin-right: 0; }
 /* 部分勾选（有勾有不勾）：中间一个小方块，看不出全选状态时不误导 */
 .dlp-chk.part {
     border-color: rgba(255, 255, 255, .45);
@@ -138,9 +138,38 @@
     color: rgba(255, 255, 255, .75);
 }
 
-/* ===== 搜索框 ===== */
-.dlp-search { padding: 0 12px 8px; flex: 0 0 auto; }
+/* ===== 搜索行：左边总勾选 + 右边搜索框 ===== */
+.dlp-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px 8px;
+    flex: 0 0 auto;
+}
+/* 总勾选：跟每行前面的圆点同款，放在搜索框左侧 */
+.dlp-chk-all { flex: 0 0 auto; width: 20px; height: 20px; line-height: 16px; }
+/* 部分勾选（有勾有不勾）：中间一个小方块，看不出全选状态时不误导 */
+.dlp-chk.part {
+    border-color: rgba(255, 255, 255, .45);
+    background: transparent;
+    color: transparent;
+    position: relative;
+}
+.dlp-chk.part::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    margin: -4px 0 0 -4px;
+    border-radius: 2px;
+    background: currentColor;
+    color: rgba(255, 255, 255, .75);
+}
 .dlp-search input {
+    flex: 1 1 auto;
+    min-width: 0;
     width: 100%;
     height: 32px;
     padding: 0 11px;
@@ -262,46 +291,59 @@
     margin: -1px 0 -1px;
 }
 
+/* 时间范围按钮：窄的时候竖排三行（开始 / 减号 / 结束，都居中），
+   卡片一拉宽就变成一行「开始 - 结束」。靠容器查询切换，见下面的 @container。 */
 .dlp-pill {
     flex: 1 1 auto;
     min-width: 0;
-    height: 36px;
-    padding: 2px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    height: 54px;
+    padding: 2px 8px;
     border: none;
     border-radius: 10px;
     background: rgba(255, 255, 255, .08);
     color: inherit;
     font-size: 12.5px;
-    text-align: left;
+    text-align: center;
     white-space: nowrap;
     overflow: hidden;
     cursor: pointer;
 }
-/* 时间范围按钮：窄的时候分两行（上=开始，下=结束），卡片一拉宽就自动变回一行。
-   两行的实现是「开始」块级、「结束」行内，所以窄屏自然折行；宽屏用容器查询切回行内。 */
-.dlp-rng-a {
+.dlp-rng-a,
+.dlp-rng-b,
+.dlp-rng-dash {
     display: block;
+    width: 100%;
     font-size: 11.5px;
     line-height: 15px;
+    text-align: center;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.dlp-rng-b {
-    display: inline;
-    font-size: 11.5px;
-    line-height: 15px;
-    white-space: nowrap;
-    opacity: .6;
-}
-/* 宽卡片用完整日期，窄卡片用「→ 时:分」短版本 */
-.dlp-rng-full { display: none; }
-/* 卡片内宽够 420px 时，起止时间并成一行，并显示完整日期 */
+.dlp-rng-dash { line-height: 12px; opacity: .45; }
+/* 卡片内宽够 420px 时并成一行：开始 - 结束 */
 @container (min-width: 420px) {
-    .dlp-rng-a { display: inline; }
-    .dlp-rng-full { display: inline; }
-    .dlp-rng-short { display: none; }
-    .dlp-pill { text-align: center; }
+    .dlp-pill {
+        flex-direction: row;
+        gap: 8px;
+        height: 36px;
+        padding: 0 10px;
+    }
+    .dlp-rng-a,
+    .dlp-rng-b,
+    .dlp-rng-dash {
+        display: inline;
+        width: auto;
+        font-size: 12.5px;
+        line-height: 15px;
+        overflow: visible;
+    }
+    .dlp-rng-dash { opacity: .5; }
 }
 .dlp-pill:hover { background: rgba(255, 255, 255, .14); }
 

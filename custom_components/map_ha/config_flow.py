@@ -23,7 +23,7 @@ VERSION = manifest.version
 _LOGGER = logging.getLogger(__name__)
 
 # 侧边栏默认显示名：可自定义，避免和官方地图重名
-DEFAULT_PANEL_NAME = "地图HA集成"
+DEFAULT_PANEL_NAME = "地图"
 
 @config_entries.HANDLERS.register(DOMAIN)
 class FlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
