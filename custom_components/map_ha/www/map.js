@@ -1,3 +1,5 @@
+const CARD_VERSION = '1.0.4'
+
 customElements.whenDefined('ha-panel-lovelace').then(() => {
   const LitElement = Object.getPrototypeOf(customElements.get("ha-panel-lovelace"));
   const html = LitElement.prototype.html;
@@ -17,7 +19,9 @@ customElements.whenDefined('ha-panel-lovelace').then(() => {
 
     constructor() {
       super();
-	  this.hasstoken = sessionStorage['GAODE_HASSTOKEN']
+      try {
+        this.auth = JSON.parse(sessionStorage['MAPHA_AUTH'] || 'null')
+      } catch (e) { this.auth = null }
     }
 
     static getStubConfig() {
@@ -34,34 +38,43 @@ customElements.whenDefined('ha-panel-lovelace').then(() => {
       this.config = config;
     }
 
+    // 卡片不再单独维护一套 easyui 页面，直接复用侧边栏面板页，用 devicetrackeridlist 过滤到单台设备
+    _src(entity_id, zoom) {
+      const a = this.auth || {}
+      const q = [
+        'hasstoken=' + encodeURIComponent(a.hasstoken || ''),
+        'gaodekey=' + encodeURIComponent(a.gaodekey || ''),
+        'jscode=' + encodeURIComponent(a.jscode || ''),
+        'devicetrackeridlist=' + encodeURIComponent(entity_id || ''),
+        'v=' + CARD_VERSION
+      ]
+      return '/local/map_ha/index.html?' + q.join('&')
+    }
+
     render() {
-      if (this.hasstoken) {
-        const version = new Date().toLocaleDateString()
-        let click = 1
-        let zoom = 15
-        let entity_id = null
+      if (this.auth && this.auth.hasstoken) {
         let height = this.offsetWidth == 0 ? this.parentElement.offsetWidth : this.offsetWidth
+        let entity_id = null
 
         const { config, stateObj } = this
         if (stateObj) {
           entity_id = stateObj.entity_id
           height = 300
-          click = 0
         } else {
-          zoom = config.zoom
           entity_id = config.entity_id
         }
-        
-        return html`<iframe style="height: ${height}px;" 
-          src="/local/map_ha/card.html?hasstoken=${this.hasstoken}&v=${version}&idlist=${entity_id}&zoom=${zoom}"
+
+        return html`<iframe style="height: ${height}px; border: none; width: 100%;"
+          src=${this._src(entity_id, config && config.zoom)}
           ></iframe>${stateObj ? html`<ha-attributes .hass=${this.hass} .stateObj=${stateObj}></ha-attributes>` : ''}`
       } else {
         if (!this.loading) {
           this.loading = true
-          this.hass.callWS({ type: 'map_ha', data: { type: 'gaodekey' } }).then(({ hasstoken }) => {
-			sessionStorage['GAODE_HASSTOKEN'] = hasstoken;
-			this.hasstoken = hasstoken;
-		  })
+          this.hass.callWS({ type: 'map_ha', data: { type: 'gaodekey' } }).then((res) => {
+            this.auth = res
+            try { sessionStorage['MAPHA_AUTH'] = JSON.stringify(res) } catch (e) { }
+            this.requestUpdate()
+          })
         }
         return html`高德地图卡片加载中...`
       }

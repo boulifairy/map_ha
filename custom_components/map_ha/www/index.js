@@ -1,4 +1,4 @@
-var MAPHA_VERSION = '1.0.3';
+var MAPHA_VERSION = '1.0.4';
 
 var map = new Map();
 var homePoint = null;
@@ -11,10 +11,18 @@ var authToken = null;
 var newTokens = null;
 var newToken = null;
 
+function __AM() {
+    // 真正的高德地图实例在 map.getMap().map 里；map.map 从来不是有效路径
+    try {
+        var impl = map && map.getMap ? map.getMap() : null;
+        return impl && impl.map ? impl.map : null;
+    } catch (e) { return null; }
+}
+
 function mapHasSatellite() {
     // 卫星图是独立瓦片图层，套上 'amap://styles/dark' 会被涂成灰片
     try {
-        var m = map && map.map;
+        var m = __AM();
         if (!m || !m.getLayers) { return false; }
         var layers = m.getLayers() || [];
         for (var i = 0; i < layers.length; i++) {
@@ -391,10 +399,12 @@ $(function() {
     }
 
     // 看门狗：6 秒后地图还没建起来，就把原因直接写到提示条上
+    // 之后继续轮询 30 秒，一旦地图起来了就把这条提示自动收回去（网络慢时不会一直挂着红条）
+    function __mapReady() {
+        return !!__AM();
+    }
     setTimeout(function () {
-        var ok = false;
-        try { ok = !!(map && map.map); } catch (e) { ok = false; }
-        if (ok) { __tag('前端 v' + MAPHA_VERSION + ' · 地图就绪'); return; }
+        if (__mapReady()) { __tag('前端 v' + MAPHA_VERSION + ' · 地图就绪'); return; }
         __tag('前端 v' + MAPHA_VERSION + ' · 地图未初始化');
         var errs = (window.__mapHaErrs || []).join(' ｜ ');
         showAuthTip('地图没有初始化成功：' +
@@ -402,6 +412,23 @@ $(function() {
                 ? '高德 JS API 未加载（检查 webapi.amap.com 是否能访问、gaodekey 是否有值）'
                 : '高德 SDK 已加载但地图对象创建失败') +
             (errs ? '；脚本错误：' + errs : '；没有捕获到脚本错误，可能卡在网络请求'));
+        var tip = document.getElementById('authTip');
+        if (tip) { tip.dataset.watchdog = '1'; }
+        var tries = 0;
+        var timer = setInterval(function () {
+            tries++;
+            if (__mapReady()) {
+                __tag('前端 v' + MAPHA_VERSION + ' · 地图就绪');
+                if (tip && tip.dataset.watchdog === '1') {
+                    tip.style.display = 'none';
+                    tip.textContent = '';
+                    tip.dataset.watchdog = '';
+                }
+                clearInterval(timer);
+            } else if (tries > 20) {
+                clearInterval(timer);
+            }
+        }, 1500);
     }, 6000);
 
     $("#toolbar_zoomin").click(function() {
@@ -751,8 +778,9 @@ $(document).on("mapInitFinished", function() {
     });
     // 卫星/路况切换后重新判定：卫星图不能被暗色样式压成灰
     try {
-        if (map && map.map && map.map.on) {
-            map.map.on('maptypechange', function () {
+        var mm = __AM();
+        if (mm && mm.on) {
+            mm.on('maptypechange', function () {
                 applyTheme(darkModeMediaQuery.matches);
             });
         }

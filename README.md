@@ -6,7 +6,7 @@
 - 英文名称：**map_ha**
 - 集成域名：`map_ha`
 - 仓库：`map_ha`
-- 版本：1.0.3（语义化版本，1.0.x 递增）
+- 版本：1.0.4（语义化版本，1.0.x 递增）
 
 > 与官方 `map` 集成（OSM 底图）互不冲突，可同时安装。侧边栏默认显示「地图HA集成」，在集成配置里可以改成任意名字，不怕和自带「地图」重名。
 
@@ -27,7 +27,7 @@
 
 ## 功能
 
-1. 侧边栏整页面板 + 仪表盘自定义卡片两种入口
+1. 侧边栏整页面板 + 仪表盘自定义卡片两种入口（同一个页面，卡片通过 `devicetrackeridlist` 过滤到单台设备）
 2. 高德底图、卫星图层、实时路况、比例尺
 3. `device_tracker` 点位聚合、区域圈与标签、在家成员
 4. 回家路线与预计时间（驾车 / 骑行 / 步行）
@@ -73,9 +73,11 @@ API 申请：https://console.amap.com/dev/key/app
 
 1. `config.js` 用 `query.get('hasstoken','')` 取值，但 `URLSearchParams.get()` 参数缺失时返回 `null`，`if (hasstoken=='')` 判断失效，令牌被拼成 `Bearer null`，所有 `/api/states` 请求 401。
 2. 三个 AJAX 都没有 `error` 回调，401 和网络错误完全不提示。
-3. `card.js` 的 `query.get('idlist','')` 同样返回 `null`，`IDLists.replaceAll()` 直接抛异常。
+3. 旧卡片页 `card.js` 的 `query.get('idlist','')` 同样返回 `null`，`IDLists.replaceAll()` 直接抛异常（该页已删除）。
 4. 设备筛选用 `idlist != "" && idlist.indexOf(...)` 做数组与字符串混判，配置为空时容易把所有设备过滤掉。
-5. `index.html` / `card.html` 里 `src="xx.js?"+Math.random()` 引号提前闭合，缓存参数从未生效。
+5. `index.html` 里 `src="xx.js?"+Math.random()` 引号提前闭合，缓存参数从未生效。
+
+依赖：除 jQuery 1.12.4（`js/jquery-1.12.4.min.js`，面板 DOM 操作使用）外，不依赖任何第三方 UI 库；easyui、layui、laydate 已全部移除。
 
 本版处理：令牌多级回退（URL → localStorage/sessionStorage → 同源父窗口 hass）、全部请求补错误提示、主题异常不阻断设备加载、筛选逻辑修正、统一 `?v=版本号` 缓存参数、URL 参数 quote 编码、卸载时移除额外注册的 JS。
 
