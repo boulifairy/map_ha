@@ -47,6 +47,13 @@
             </select>
             <select id="entity" style="min-width:300px"></select>
             <span class="sep"></span>
+            <span class="label">方式</span>
+            <select id="mode">
+                <option value="drive">驾车</option>
+                <option value="bike">骑行</option>
+                <option value="walk">步行</option>
+            </select>
+            <span class="sep"></span>
             <input id="d1" type="date">
             <span class="label">至</span>
             <input id="d2" type="date">
@@ -81,7 +88,7 @@
     <div id="map"></div>
     <div id="tip"></div>
 
-    <script src="js/coordinateutil.js?v=2026.12.20"></script>
+    <script src="js/coordinateutil.js?v=2026.12.21"></script>
     <script>
         var tipEl = document.getElementById('tip');
         var statsEl = document.getElementById('stats');
@@ -166,6 +173,14 @@
         var lastRaw = [], playTimer = null, playMarker = null;
         var key = readKey('gaodekey'), jscode = readKey('jscode');
         var allEntities = [];
+
+        // 方式只影响配色和回放节奏：历史点本身不带交通方式信息
+        function modeCfg() {
+            var m = document.getElementById('mode').value;
+            if (m === 'walk') { return { color: '#E8710A', emoji: '🚶', speed: 400 }; }
+            if (m === 'bike') { return { color: '#00897B', emoji: '🚴', speed: 700 }; }
+            return { color: '#0A3D91', emoji: '🚗', speed: 1000 };
+        }
 
         function isCar(s) {
             var name = (s.attributes && s.attributes.friendly_name ? s.attributes.friendly_name : '') + s.entity_id;
@@ -288,7 +303,7 @@
                             dist += haversine(seg[k - 1][1], seg[k - 1][0], seg[k][1], seg[k][0]);
                         }
                         var pl = new AMap.Polyline({
-                            path: seg, strokeColor: '#1a73e8', strokeWeight: 5, strokeOpacity: 0.9,
+                            path: seg, strokeColor: modeCfg().color, strokeWeight: 5, strokeOpacity: 0.9,
                             lineJoin: 'round', showDir: true, zIndex: 50
                         });
                         amap.add(pl);
@@ -330,23 +345,27 @@
             b.addEventListener('click', function () {
                 var r = presetRange(b.getAttribute('data-preset'));
                 setRange(r[0], r[1]);
-                draw();
             });
         });
-        selKind.addEventListener('change', function () { fillEntities(); draw(); });
-        selEntity.addEventListener('change', draw);
-        inp1.addEventListener('change', draw);
-        inp2.addEventListener('change', draw);
-        document.getElementById('gap').addEventListener('change', draw);
+        // 只填不查：改完条件点「查询轨迹」才画
+        selKind.addEventListener('change', fillEntities);
+        document.getElementById('mode').addEventListener('change', function () {
+            document.getElementById('draw').click();
+        });
+        document.getElementById('gap').addEventListener('change', function () {
+            document.getElementById('draw').click();
+        });
         document.getElementById('draw').addEventListener('click', draw);
         document.getElementById('play').addEventListener('click', function () {
             if (!amap || lastRaw.length < 2) { tip('先查询出一段轨迹再播放。'); return; }
             if (playTimer) { clearInterval(playTimer); playTimer = null; }
-            var i = 0;
+            var cfg = modeCfg(), i = 0;
             if (playMarker) { amap.remove(playMarker); }
             playMarker = new AMap.Marker({
                 position: lastRaw[0].p, zIndex: 70,
-                label: { content: '▶', direction: 'top' }
+                content: '<div style="width:26px;height:26px;line-height:26px;text-align:center;font-size:18px;background:#fff;' +
+                    'border:2px solid ' + cfg.color + ';border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.3)">' + cfg.emoji + '</div>',
+                offset: new AMap.Pixel(-13, -13)
             });
             amap.add(playMarker);
             amap.setZoomAndCenter(16, lastRaw[0].p);

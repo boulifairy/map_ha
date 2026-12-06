@@ -16,16 +16,16 @@
     <link rel="stylesheet" type="text/css" href="easyui/themes/default/easyui.css">
     <link rel="stylesheet" type="text/css" href="easyui/themes/icon.css">
     
-    <script src="config.js?v=2026.12.20"></script>
-    <script src="js/utils.js?v=2026.12.20"></script>
-	<script src="js/language.js?v=2026.12.20"></script>
+    <script src="config.js?v=2026.12.21"></script>
+    <script src="js/utils.js?v=2026.12.21"></script>
+	<script src="js/language.js?v=2026.12.21"></script>
     
-    <script src="js/dock.js?v=2026.12.20"></script>
+    <script src="js/dock.js?v=2026.12.21"></script>
     <link rel="stylesheet" href='css/dock.css'/>
     
-    <script src="js/map.js?v=2026.12.20"></script>
+    <script src="js/map.js?v=2026.12.21"></script>
     <link rel="stylesheet" href='css/map.css'/>
-    <script src="js/coordinateutil.js?v=2026.12.20"></script>
+    <script src="js/coordinateutil.js?v=2026.12.21"></script>
 	
 	<script type="text/javascript">
 		if (typeof GaodeMapjscode!=="undefined" && GaodeMapjscode!="") {
@@ -48,8 +48,8 @@
     <script src="https://webapi.amap.com/ui/1.0/main.js"></script>
 	
     
-    <script src="js/mapgaode.js?v=2026.12.20"></script>
-    <script src="js/mapbaidu.js?v=2026.12.20"></script>
+    <script src="js/mapgaode.js?v=2026.12.21"></script>
+    <script src="js/mapbaidu.js?v=2026.12.21"></script>
     
     <style type="text/css">
         #authTip {
@@ -72,7 +72,7 @@
 
 <body>
     <div id="authTip"></div>
-    <script src="index.js?v=2026.12.20"></script>
+    <script src="index.js?v=2026.12.21"></script>
     <script type="text/javascript">
     </script>
 
@@ -97,6 +97,13 @@
 			&nbsp;<a id="btnBackhome" href="#" class="easyui-linkbutton" data-options="iconCls:'icon-search'"></a>
 			&nbsp;<select id="cbBackhome" class="easyui-combobox" name="cbBackhome" style="width:63;" data-options="valueField:'id', textField:'text',editable:false">
 				</select>
+			<br>
+			&nbsp;<span style="color:#666">轨迹方式</span>
+			<select id="cbTrackMode" class="easyui-combobox" name="cbTrackMode" style="width:80px;" data-options="editable:false,panelHeight:'auto'">
+				<option value="drive">驾车</option>
+				<option value="bike">骑行</option>
+				<option value="walk">步行</option>
+			</select>
 			<br>
 			<div id="trackQuick" style="display:flex;flex-wrap:wrap;gap:4px;padding:2px 4px 6px 4px;line-height:1">
 				<a href="#" class="track-chip" data-preset="today">今天</a>

@@ -123,11 +123,14 @@ $(function() {
 		var r = __presetRange($(this).attr('data-preset'));
 		$('#queryTimeFrom').datetimebox('setValue', __fmt(r[0]));
 		$('#queryTimeTo').datetimebox('setValue', __fmt(r[1]));
-		// 已经在看轨迹就直接重查，省一次点击
-		if ($('#btnQuery').linkbutton('options').text == txtTrackHide[lang]) {
-			map.query(null, false);
-			$('#btnQuery').linkbutton({ text: txtTrackShow[lang] });
-			$('#btnQuery').click();
+	});
+
+	// 轨迹方式：驾车/骑行/步行（历史点本身没有交通方式，这里决定轨迹的颜色、图标和回放速度）
+	window.trackMode = 'drive';
+	$('#cbTrackMode').combobox({
+		onChange: function (v) {
+			window.trackMode = v || 'drive';
+			showAuthTip('轨迹方式已切到「' + (v === 'walk' ? '步行' : v === 'bike' ? '骑行' : '驾车') + '」，点一次“显示运动轨迹”按新方式重画。');
 		}
 	});
 	
@@ -545,6 +548,7 @@ function getLocationData(deviceId){
                     arr.push({
                         'longitude': n.attributes['longitude'],
                         'latitude': n.attributes['latitude'],
+                        'ts': Date.parse(n.last_updated) || 0,
                         'updatedate': (n.attributes['lastseen'] ? '最后出现：'+n.attributes['lastseen'] +'<br/>': '') + 
                                        (n.attributes['latest_report_time'] ? '上报时间：' + n.attributes['latest_report_time'] +'<br/>记录时间：' : '') +
                                        (getDatetime(n.last_updated) ? '' + getDatetime(n.last_updated) : ''),

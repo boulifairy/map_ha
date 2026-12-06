@@ -161,6 +161,17 @@ MapGaode.prototype = {
         }
 		var that = this;
         //var cCoordinate = coordinate;
+
+		// 重新查询前先清掉上一次的轨迹，否则会一层层叠上去
+		try {
+			if (that.trackPlaybackLayer) { that.map.remove(that.trackPlaybackLayer); that.trackPlaybackLayer = null; }
+			if (that.trackPlaybackLineArr) { $.each(that.trackPlaybackLineArr, function (i, n) { that.map.remove(n); }); }
+			that.trackPlaybackLineArr = [];
+			if (that.trackPlaybackLine1) { that.map.remove(that.trackPlaybackLine1); that.trackPlaybackLine1 = null; }
+			if (that.trackPlaybackLine2) { that.map.remove(that.trackPlaybackLine2); that.trackPlaybackLine2 = null; }
+			if (that.trackPlaybackMass1 && that.trackPlaybackMass1.setMap) { that.trackPlaybackMass1.setMap(null); }
+			if (that.trackPlaybackMass2 && that.trackPlaybackMass2.setMap) { that.trackPlaybackMass2.setMap(null); }
+		} catch (e) { console.warn("清理旧轨迹失败", e); }
 		
 		var cCoordinate = new Array();
 		$.each(coordinate, function (i, n)
@@ -170,6 +181,7 @@ MapGaode.prototype = {
 								'longitude': cPosition.lon, 
 								'latitude': cPosition.lat,
 								'updatedate': n.updatedate,
+								'ts': n.ts || 0,
 								'lnglat': [ cPosition.lon,cPosition.lat]
 							});
 		});
@@ -181,16 +193,30 @@ MapGaode.prototype = {
 		//var cZone = that.getCustomCoordinate({'lon':n.longitude,'lat':n.latitude });
 		//position: [cZone.lon, cZone.lat]
 		var lineArr = [];
+			var tMode = (window.trackMode || 'drive');
+			var tCfg = tMode === 'walk'
+				? { color: '#E8710A', icon: null, emoji: '🚶', offset: new AMap.Pixel(-13, -13), speed: 400 }
+				: tMode === 'bike'
+					? { color: '#00897B', icon: null, emoji: '🚴', offset: new AMap.Pixel(-13, -13), speed: 700 }
+					: { color: '#0A3D91', icon: 'images/car.png', emoji: '', offset: new AMap.Pixel(-20, -7), speed: 1000 };
 			//var trackPlaybackPosition = that.getCustomCoordinate({'lon':cCoordinate[0].longitude,'lat':cCoordinate[0].latitude });
-			that.trackPlaybackLayer = new AMap.Marker({
+			that.trackPlaybackStyle = tCfg;
+			var tMarkerOpt = {
 				map: that.map,
 				position: [cCoordinate[0].longitude, cCoordinate[0].latitude],
-				//icon: "https://webapi.amap.com/images/car.png",
-				icon: "images/car.png",
-				offset: new AMap.Pixel(-20, -7),
-				autoRotation: true,
-				zIndex : 120
-			});
+				offset: tCfg.offset,
+				autoRotation: tMode === 'drive',
+				zIndex: 120
+			};
+			if (tCfg.icon) {
+				tMarkerOpt.icon = tCfg.icon;
+			} else {
+				tMarkerOpt.content = '<div style="width:26px;height:26px;line-height:26px;text-align:center;font-size:19px;' +
+					'background:#fff;border:2px solid ' + tCfg.color + ';border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.3)">' +
+					tCfg.emoji + '</div>';
+				tMarkerOpt.offset = tCfg.offset;
+			}
+			that.trackPlaybackLayer = new AMap.Marker(tMarkerOpt);
 			
 			var lngX = cCoordinate[0].longitude, latY = cCoordinate[0].latitude;        
 			lineArr.push(new AMap.LngLat(lngX, latY));
@@ -203,24 +229,58 @@ MapGaode.prototype = {
 
 
 
-			// 绘制轨迹
-		    that.trackPlaybackLine1 = new AMap.Polyline({
+			// 绘制轨迹：按时间间隔断开，避免设备离线半天后被一条直线“瞬移”连过去
+			var GAP_MS = 10 * 60 * 1000;
+			var segs = [], cur = [{ p: [cCoordinate[0].longitude, cCoordinate[0].latitude], ts: cCoordinate[0].ts }];
+			$.each(cCoordinate, function (i, n) {
+				if (i === 0) { return; }
+				var prev = cur[cur.length - 1];
+				if (prev.ts && n.ts && (n.ts - prev.ts) > GAP_MS) { segs.push(cur); cur = []; }
+				cur.push({ p: [n.longitude, n.latitude], ts: n.ts });
+			});
+			segs.push(cur);
+
+			that.trackPlaybackLineArr = [];
+			$.each(segs, function (si, seg) {
+				if (seg.length < 2) { return; }
+				var segPath = [];
+				$.each(seg, function (k, it) { segPath.push(new AMap.LngLat(it.p[0], it.p[1])); });
+				that.trackPlaybackLineArr.push(new AMap.Polyline({
+					map: that.map,
+					path: segPath,
+					strokeColor: tCfg.color,  //线颜色，按轨迹方式区分
+					strokeWeight: 4,      //线宽
+					zIndex : 111
+				}));
+			});
+			// 单点段补个圆点，否则只有一个位置时地图上看不到东西
+			$.each(segs, function (si, seg) {
+				if (seg.length !== 1) { return; }
+				that.trackPlaybackLineArr.push(new AMap.CircleMarker({
+					map: that.map,
+					center: seg[0].p,
+					radius: 5,
+					strokeColor: '#fff',
+					strokeWeight: 1,
+					fillColor: tCfg.color,
+					fillOpacity: 0.95,
+					zIndex: 110
+				}));
+			});
+			that.trackSegCount = segs.length;
+
+			that.trackPlaybackLine1 = new AMap.Polyline({
 				map: that.map,
 				path: lineArr,
-				strokeColor: "#00A",  //线颜色
-				// strokeOpacity: 1,     //线透明度
-				strokeWeight: 3,      //线宽
+				strokeOpacity: 0,     //只作为回放路径，不显示
+				strokeWeight: 3,
 				zIndex : 111
-				// strokeStyle: "solid"  //线样式
 			});
 			that.trackPlaybackLine2 = new AMap.Polyline({
 				map: that.map,
-			   // path: lineArr,
-				strokeColor: "#F00",  //线颜色
-				// strokeOpacity: 1,     //线透明度
-				strokeWeight: 3,      //线宽
+				strokeColor: "#F00",  //已走过的部分
+				strokeWeight: 4,
 				zIndex : 112
-				// strokeStyle: "solid"  //线样式
 			});
 
 
@@ -300,7 +360,9 @@ MapGaode.prototype = {
 	
 	DrawStart: function() {
 		var that = this;
-		that.trackPlaybackLayer.moveAlong(that.DrawlineArr, 1000);
+		if (!that.trackPlaybackLayer || !that.DrawlineArr) { return; }
+		var speed = (that.trackPlaybackStyle && that.trackPlaybackStyle.speed) || 1000;
+		that.trackPlaybackLayer.moveAlong(that.DrawlineArr, speed);
 	},
 	
 	DrawPause: function() {
