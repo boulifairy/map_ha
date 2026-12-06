@@ -53,3 +53,74 @@ body,
     text-decoration: none;
 }
 
+
+/* ------------------------------------------------------------------
+ * 右上角图层切换条 #layerBar
+ * 纯文字按钮，暗色玻璃底，跟 HA 的控件语言一致；
+ * 不用高德自带 MapType，是因为它那块灰色卫星缩略图在暗色底图旁边很违和。
+ * 地图/卫星互斥，路况、路网各自独立开关。
+ * ------------------------------------------------------------------ */
+#layerBar {
+	position: absolute;
+	top: 14px;
+	right: 14px;
+	z-index: 200;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	padding: 3px;
+	background: rgba(26, 26, 31, .66);
+	border: 1px solid rgba(255, 255, 255, .1);
+	border-radius: 10px;
+	backdrop-filter: blur(16px) saturate(150%);
+	-webkit-backdrop-filter: blur(16px) saturate(150%);
+	box-shadow: 0 4px 16px rgba(0, 0, 0, .3);
+}
+
+#layerBar .lb-btn {
+	min-width: 64px;
+	height: 26px;
+	padding: 0 10px;
+	border: none;
+	border-radius: 7px;
+	background: transparent;
+	color: rgba(235, 235, 240, .72);
+	font-size: 12px;
+	line-height: 26px;
+	letter-spacing: .5px;
+	cursor: pointer;
+	transition: background .15s, color .15s;
+}
+
+#layerBar .lb-btn:hover {
+	background: rgba(255, 255, 255, .08);
+	color: #fff;
+}
+
+/* 选中：蓝底白字，跟主按钮同一个蓝，一眼能看出当前底图 */
+#layerBar .lb-btn.on {
+	background: rgba(59, 130, 246, .92);
+	color: #fff;
+	font-weight: 500;
+}
+
+/* 浅色主题：换成浅底深字 */
+@media (prefers-color-scheme: light) {
+	#layerBar {
+		background: rgba(255, 255, 255, .8);
+		border-color: rgba(0, 0, 0, .08);
+	}
+
+	#layerBar .lb-btn {
+		color: rgba(35, 35, 40, .72);
+	}
+
+	#layerBar .lb-btn:hover {
+		background: rgba(0, 0, 0, .06);
+		color: #1b1b1f;
+	}
+
+	#layerBar .lb-btn.on {
+		color: #fff;
+	}
+}

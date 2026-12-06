@@ -8,38 +8,3 @@
 	text-align: center;
 	width: 100%;
 }
-
-/* 卫星按钮：跟图标同尺寸、同一行基线排列；默认半透明，开启时蓝底高亮 */
-#dock .dock-btn {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 32px;
-	height: 32px;
-	padding: 0;
-	margin: 0 2px;
-	vertical-align: middle;
-	border: none;
-	border-radius: 8px;
-	background: transparent;
-	color: #fff;
-	opacity: .5;
-	cursor: pointer;
-	transition: opacity .15s, background .15s;
-}
-
-#dock .dock-btn:hover { opacity: .9; }
-
-#dock .dock-btn.on {
-	opacity: 1;
-	background: rgba(59, 130, 246, .9);
-	color: #fff;
-}
-
-#dock .dock-btn svg { pointer-events: none; }
-
-/* 浅色主题下地图是亮的，白色图标看不见，换成深色 */
-@media (prefers-color-scheme: light) {
-	#dock .dock-btn { color: #1b1b1f; }
-	#dock .dock-btn.on { color: #fff; }
-}

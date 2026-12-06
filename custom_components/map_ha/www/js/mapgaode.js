@@ -77,14 +77,19 @@ MapGaode.prototype = {
 			// 比例尺放右下角：左下角被设备浮层占着，放左边会跟浮层底部按钮叠在一起
 			that.map.addControl(new AMap.Scale({ position: 'RB' }));
 
-			// 卫星图层：不用高德自带 AMap.MapType 控件。
-			// 那个控件是白底方块 + 卫星缩略图，在暗色面板旁边很突兀；而且它切图层时
-			// 地图的暗色样式（amap://styles/dark）会盖到卫星瓦片上，出现「刚加载有影像、
-			// 页面加载完变成一片灰」的现象。自己做开关，卫星开着时不套暗色样式。
+			// 图层：卫星影像 + 路网。切换按钮在地图右上角 #layerBar（结构见 index.html），
+			// 这里只负责图层的增删显隐，UI 在 index.js 里绑。
+			// 不走高德自带的 AMap.MapType：它那块灰色卫星缩略图和暗色面板放一起很违和，
+			// 而且切换时会把地图样式一起重算，卫星瓦片容易被涂灰。
 			that.satelliteLayer = new AMap.TileLayer.Satellite({ zIndex: 3 });
 			that.map.add(that.satelliteLayer);
 			that.satelliteLayer.hide();
 			that.satelliteVisible = false;
+
+			that.roadNetLayer = new AMap.TileLayer.RoadNet({ zIndex: 5 });
+			that.map.add(that.roadNetLayer);
+			that.roadNetLayer.hide();
+			that.roadNetVisible = false;
 			
             //交通
             that.trafficLayer = new AMap.TileLayer.Traffic({
@@ -683,8 +688,7 @@ MapGaode.prototype = {
     
     /**
      * 卫星图开关。flag 省略时取反。
-     * 用自己创建的 AMap.TileLayer.Satellite，hide/show 只切图层可见性，
-     * 不碰地图样式，所以不会再出现瓦片被涂灰的情况。
+     * hide/show 只切图层可见性，不碰地图样式，所以瓦片不会被涂灰。
      */
     satellite: function(flag) {
         if(null == this.map || null == this.satelliteLayer) {
@@ -705,6 +709,30 @@ MapGaode.prototype = {
 
     issatellite: function() {
         return !!this.satelliteVisible;
+    },
+
+    /**
+     * 路网开关。flag 省略时取反。跟卫星互不影响，可以叠着看。
+     */
+    roadnet: function(flag) {
+        if(null == this.map || null == this.roadNetLayer) {
+            return;
+        }
+
+        if(null == flag) {
+            flag = !this.roadNetVisible;
+        }
+
+        if(flag) {
+            this.roadNetLayer.show();
+        } else {
+            this.roadNetLayer.hide();
+        }
+        this.roadNetVisible = !!flag;
+    },
+
+    isroadnet: function() {
+        return !!this.roadNetVisible;
     },
 
     traffic: function(flag) {

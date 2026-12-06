@@ -101,6 +101,15 @@ Map.prototype = {
     issatellite: function() {
         return this.getMap().issatellite();
     },
+
+    // 路网开关，用法同 satellite
+    roadnet: function(flag) {
+        this.getMap().roadnet(flag);
+    },
+
+    isroadnet: function() {
+        return this.getMap().isroadnet();
+    },
     
     devicelist: function() {
         if (window.DL && window.DL.isOpen()) {

@@ -20,7 +20,7 @@
  *          遇到白屏先看这一行，再看页面顶部红条（#authTip）里的具体原因。
  */
 
-var MAPHA_VERSION = '1.0.16';
+var MAPHA_VERSION = '1.0.17';
 
 var map = new Map();
 var homePoint = null;
@@ -41,10 +41,19 @@ function __AM() {
     } catch (e) { return null; }
 }
 
-// 卫星图当前是否开着（由右上角 #btnSatellite 维护）。
-// 开着的时候不能再给地图套暗色样式，否则 amap://styles/dark 会盖到卫星瓦片上，
-// 表现就是「刚加载有影像、页面加载完变成一片灰」。
-var __satelliteOn = false;
+// 路网图层当前是否开着。它只影响图层显隐，跟主题无关，单独存一个标志。
+var __roadNetOn = false;
+
+// 当前底图是不是卫星影像。现问 map，不另存状态：
+// 右上角图层条和底部图标都是调 map.satellite()，状态只有一份。
+// 卫星开着时不能再套暗色样式，否则影像瓦片会发灰。
+function __isSatelliteOn() {
+    try {
+        return !!(map && map.issatellite && map.issatellite());
+    } catch (e) {
+        return false;
+    }
+}
 
 function applyTheme(isDarkMode) {
     if (!map) {
@@ -55,7 +64,7 @@ function applyTheme(isDarkMode) {
     // 主题只是锦上添花，任何异常都不能阻断后面加载设备
     try {
         // 卫星开着就一律用 normal：卫星瓦片是实拍影像，套暗色只会变灰
-        if (isDarkMode && !__satelliteOn) {
+        if (isDarkMode && !__isSatelliteOn()) {
             map.setMapStyle('amap://styles/dark');
         } else {
             map.setMapStyle('amap://styles/normal');
@@ -496,18 +505,40 @@ $(function() {
     $("#toolbar_traffic").click(function() {
         map.traffic();
         syncToolbarState(['traffic']);
+        // 底部图标和右上角图层条是同一个开关，切完两边高亮保持一致
+        $('#layerBar .lb-btn[data-layer="traffic"]').toggleClass('on', map.istraffic());
     });
 
-    // 右上角卫星开关：自己做的按钮，只切卫星图层可见性。
-    // 切完按当前状态重算地图样式——卫星开着必须用 normal，套暗色会把瓦片涂成灰片。
-    $('#btnSatellite').on('click', function() {
+    // 右上角图层条：地图 / 卫星 互斥，路况、路网各自开关。
+    // 卫星开着必须用 normal 样式，套暗色会把影像瓦片压成灰片，所以切完要重算主题。
+    $('#layerBar').on('click', '.lb-btn', function() {
+        var layer = $(this).data('layer');
+
         try {
-            map.satellite();
-            __satelliteOn = map.issatellite();
-            $(this).toggleClass('on', __satelliteOn).attr('aria-pressed', __satelliteOn ? 'true' : 'false');
-            applyTheme(darkModeMediaQuery.matches);
+            if (layer === 'map' || layer === 'sat') {
+                // 底图二选一：点「地图」永远是关卫星，点「卫星」是开
+                var on = (layer === 'sat');
+                map.satellite(on);
+                $('#layerBar .lb-btn[data-layer="map"]').toggleClass('on', !on);
+                $('#layerBar .lb-btn[data-layer="sat"]').toggleClass('on', on);
+                applyTheme(darkModeMediaQuery.matches);
+                return;
+            }
+
+            if (layer === 'traffic') {
+                map.traffic();
+                syncToolbarState(['traffic']);
+                $(this).toggleClass('on', map.istraffic());
+                return;
+            }
+
+            if (layer === 'roadnet') {
+                map.roadnet();
+                __roadNetOn = map.isroadnet();
+                $(this).toggleClass('on', __roadNetOn);
+            }
         } catch (e) {
-            console.warn('切换卫星图失败:', e);
+            console.warn('切换图层失败:', e);
         }
     });
 	
@@ -873,15 +904,7 @@ $(document).on("mapInitFinished", function() {
     darkModeMediaQuery.addEventListener('change', (e) => {
         applyTheme(e.matches);
     });
-    // 卫星/路况切换后重新判定：卫星图不能被暗色样式压成灰
-    try {
-        var mm = __AM();
-        if (mm && mm.on) {
-            mm.on('maptypechange', function () {
-                applyTheme(darkModeMediaQuery.matches);
-            });
-        }
-    } catch (e) { console.warn("绑定 maptypechange 失败", e); }
+    // 图层条每次切换自己会重算主题（见 #layerBar 的绑定），这里不必再挂 maptypechange。
     syncToolbarState(['zoomin', 'zoomout', 'traffic', 'homepoint', 'homerange', 'devicelist']);
 	if (getDataMode == "client"){
 		url = HomeAssistantWebAPIUrl + "/api/states";

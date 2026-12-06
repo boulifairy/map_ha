@@ -27,18 +27,18 @@
     <script src="js/jquery-1.12.4.min.js"></script>
     
     
-    <script src="config.js?v=1.0.16"></script>
-    <script src="js/utils.js?v=1.0.16"></script>
-	<script src="js/language.js?v=1.0.16"></script>
+    <script src="config.js?v=1.0.17"></script>
+    <script src="js/utils.js?v=1.0.17"></script>
+	<script src="js/language.js?v=1.0.17"></script>
     
-    <script src="js/dock.js?v=1.0.16"></script>
+    <script src="js/dock.js?v=1.0.17"></script>
     <link rel="stylesheet" href='css/dock.css'/>
     
-    <script src="js/map.js?v=1.0.16"></script>
+    <script src="js/map.js?v=1.0.17"></script>
     <link rel="stylesheet" href='css/map.css'/>
-    <link rel="stylesheet" href='css/panel.css?v=1.0.16'/>
-    <script src="js/panel.js?v=1.0.16"></script>
-    <script src="js/coordinateutil.js?v=1.0.16"></script>
+    <link rel="stylesheet" href='css/panel.css?v=1.0.17'/>
+    <script src="js/panel.js?v=1.0.17"></script>
+    <script src="js/coordinateutil.js?v=1.0.17"></script>
 	
 	<script type="text/javascript">
 		if (typeof GaodeMapjscode!=="undefined" && GaodeMapjscode!="") {
@@ -54,15 +54,15 @@
     </script>
 
 	<script type="text/javascript">
-        var gaodeMapAPI = "<script src='https://webapi.amap.com/maps?v=1.4.15&key=" + (typeof GaodeMapKey!=="undefined"?GaodeMapKey:"") + "&plugin=AMap.MarkerClusterer,AMap.Scale,AMap.MapType,AMap.Driving,AMap.Walking,AMap.Riding,AMap.MassMarks'><\/script>";
+        var gaodeMapAPI = "<script src='https://webapi.amap.com/maps?v=1.4.15&key=" + (typeof GaodeMapKey!=="undefined"?GaodeMapKey:"") + "&plugin=AMap.MarkerClusterer,AMap.Scale,AMap.Driving,AMap.Walking,AMap.Riding,AMap.MassMarks'><\/script>";
     //    console.info(gaodeMapAPI);
         document.write(gaodeMapAPI);
     </script>
     <script src="https://webapi.amap.com/ui/1.0/main.js"></script>
 	
     
-    <script src="js/mapgaode.js?v=1.0.16"></script>
-    <script src="js/mapbaidu.js?v=1.0.16"></script>
+    <script src="js/mapgaode.js?v=1.0.17"></script>
+    <script src="js/mapbaidu.js?v=1.0.17"></script>
     
     <style type="text/css">
         #authTip {
@@ -100,7 +100,7 @@
         if (window.console) { console.error('map_ha error', e); }
     });
     </script>
-    <script src="index.js?v=1.0.16"></script>
+    <script src="index.js?v=1.0.17"></script>
     <script type="text/javascript">
         // 版本自检：页面上的脚本和 HTML 不一致时（典型情况是服务器上残留了旧 index.js），直接说清楚
         (function () {
@@ -123,12 +123,21 @@
     </script>
 
     <div id="mapContainer" class="mapContainer">
+        <!-- 图层切换条：地图 / 卫星 二选一，路况、路网各自开关。
+             用文字而不是图标，跟 HA 的控件语言一致，也不会跟底部那排图标抢注意力。
+             事件在 index.js 里绑，图层对象在 js/mapgaode.js 里建。 -->
+        <div id="layerBar" role="group" aria-label="图层">
+            <button type="button" class="lb-btn on" data-layer="map">地图</button>
+            <button type="button" class="lb-btn" data-layer="sat">卫星</button>
+            <button type="button" class="lb-btn" data-layer="traffic">路况</button>
+            <button type="button" class="lb-btn" data-layer="roadnet">路网</button>
+        </div>
         <!-- 设备浮层卡片：结构见 css/panel.css 顶部注释，逻辑在 js/panel.js（window.DL） -->
     <div id="deviceListWin" class="dlp" style="display:none;">
             <div class="dlp-head">
                 <span class="dlp-ttl" id="dlpTtl">地图</span>
                 <span class="dlp-cnt" id="dlpCnt">0</span>
-                <span class="dlp-ver">v1.0.16</span>
+                <span class="dlp-ver">v1.0.17</span>
                 <button class="dlp-x" id="dlpClose" type="button" title="关闭">✕</button>
             </div>
             <!-- 分类页签：由 js/panel.js 按行的 cat 字段过滤（person / device / zone） -->
@@ -222,13 +231,7 @@
         <img id="toolbar_devicelist" src="images/toolbar_devicelist_disable.png" width="32">
         <!-- 卫星开关：跟其他工具图标并排。自己做按钮、自己切图层，
              不用高德自带 MapType（白底方块很突兀，而且会把卫星瓦片涂灰） -->
-        <button id="btnSatellite" class="dock-btn" type="button" title="卫星图" aria-pressed="false">
-            <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true">
-                <circle cx="8" cy="8" r="5.3" fill="none" stroke="currentColor" stroke-width="1.3"></circle>
-                <path d="M2.9 8h10.2M8 2.9c3.1 2.9 3.1 7.3 0 10.2M8 2.9c-3.1 2.9-3.1 7.3 0 10.2"
-                      fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"></path>
-            </svg>
-        </button>
+        <!-- 卫星/路网等图层切换用高德自带的 MapType 控件，见 js/mapgaode.js -->
     </div>
 	
 </body>
